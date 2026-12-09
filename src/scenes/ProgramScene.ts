@@ -11,7 +11,7 @@ import {
   hitTest,
   ITEM,
   MenuScene,
-  sfx,
+  buzz,
   TEXT,
   type MenuItem,
 } from '../ui';
@@ -108,14 +108,14 @@ export class ProgramScene extends MenuScene {
       if (c) to = () => flow.startWeights({ program: c.program });
     }
     if (!to) return;
-    sfx('ui_confirm');
+    buzz();
     this.leaving = true;
     this.later(to);
   }
 
   protected override back(): void {
     if (this.leaving) return;
-    sfx('ui_back');
+    buzz();
     this.leaving = true;
     this.later(() => flow.home());
   }

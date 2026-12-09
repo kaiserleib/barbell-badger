@@ -150,7 +150,7 @@ The buffer is 240 wide and 400–520 tall (`r.height`); every number below is bu
   - The circles, items `s{i}_{j}`: diameter `d = min(30, floor((224 − 4(n − 1)) / n))`, 4 px apart, from x 8. When the lift's sets differ in weight, each circle has its weight under it in the small font.
   - Block height: 21 + d + (weights shown ? 10 : 0) + 10.
 - Circle states (colors in the art direction): **empty**: a 2 px ring with the target dim inside ("5", "12", "5+"); **made**: filled red with the reps in white; **short**: filled dark red with the reps in pink; focused: a 1 px white ring outside.
-- Tapping a circle sets `done = tapSet(set)`, saves the workout (`saveWorkout`) and plays `set_done` when the set is now made or `set_miss` when it is now short, with a light haptic when haptics are on. Any tap that leaves the set marked restarts the rest clock: `restFrom = Date.now()`, `restFor = restFor(set, settings)`. Emptying the only marked set stops it (`restFrom = 0`).
+- Tapping a circle sets `done = tapSet(set)`, saves the workout (`saveWorkout`) and gives a light haptic, like a phone keyboard's, when the set is now made or short and haptics are on. No sound. Any tap that leaves the set marked restarts the rest clock: `restFrom = Date.now()`, `restFor = restFor(set, settings)`. Emptying the only marked set stops it (`restFrom = 0`).
 - Footer: Brick at 1×, feet at (22, height − 40); bubble at (44, height − 76), 190×32, tail left 18 px down (lines longer than two rows show their first two). Under it at y height − 34: the rest clock on the left, `clock(elapsed)` at scale 2 (white while counting, mint once the target is reached, hidden with no clock), with a 4 px bar under it filling toward `restFor` (VOID.indigo track, CYAN fill, MINT when full); FINISH (`finish`, 160, height − 34, 72×26) on the right.
 - When the clock reaches its target: `rest_done` once and a medium haptic. At target + 120 s: `restLong` once.
 - FINISH with every set marked: `completeWorkout(isMilestone)`, then `flow.results(finished)`. With some empty: "FINISH?" / "{n} SETS NOT MARKED." / "THEY COUNT AS SKIPPED." / FINISH / KEEP GOING. With none marked: "FINISH?" / "NOTHING MARKED." / "LOG IT AS SKIPPED?" / FINISH / KEEP GOING (showing up still counts for the streak).
@@ -240,11 +240,10 @@ No music by default (`musicVolume` 0; the scaffold's `theme` song stays). Sound 
 
 | Id | When |
 |---|---|
-| `ui_move`, `ui_confirm`, `ui_back` | Menus |
-| `set_done` | A set marked made |
-| `set_miss` | A set marked short |
 | `rest_done` | The rest clock reaches its target |
 | `cheer` | A clean workout or a streak milestone on results |
+
+Menus and set taps make no sound: every tap and menu move gives a light haptic (`buzz()` in `src/ui/menuScene.ts`), like a phone keyboard's, when haptics are on. On iOS web, where there is no `navigator.vibrate`, `WebHaptics` toggles a hidden `<input switch>` for the system tick (iOS 18 and later).
 
 ## Dev moments
 

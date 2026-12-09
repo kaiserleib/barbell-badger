@@ -17,7 +17,7 @@ import {
   drawPanel,
   ITEM,
   MenuScene,
-  sfx,
+  buzz,
   type MenuItem,
 } from '../ui';
 import { flow } from './flow';
@@ -131,14 +131,14 @@ export class NumPadOverlay extends MenuScene {
   private press(key: PadKey): void {
     const next = padPress(this.pad, key);
     this.pad = next;
-    sfx('ui_move');
+    buzz();
   }
 
   private ok(): void {
     const d = this.data;
     const n = padValue(this.pad);
     if (!d || n === null) return;
-    sfx('ui_confirm');
+    buzz();
     this.closing = true;
     const v = d.snap(n);
     this.later(() => {
@@ -185,7 +185,7 @@ export class NumPadOverlay extends MenuScene {
 
   protected override back(): void {
     if (this.closing) return;
-    sfx('ui_back');
+    buzz();
     this.closing = true;
     this.later(() => flow.closeOverlay());
   }

@@ -27,7 +27,7 @@ import {
   hitTest,
   ITEM,
   MenuScene,
-  sfx,
+  buzz,
   type MenuItem,
 } from '../ui';
 import { backItem, clock, drawHeader, Scroller, weightLabel, weightWithUnit } from './common';
@@ -218,7 +218,7 @@ export class WorkoutScene extends MenuScene {
     if (!ij) return;
     const [i, j] = ij;
     if (j < 0) {
-      sfx('ui_confirm');
+      buzz();
       this.later(() => flow.weight({ lift: i }));
       return;
     }
@@ -234,10 +234,8 @@ export class WorkoutScene extends MenuScene {
     if (!o) return;
     saveWorkout(o.workout);
     this.sync();
-    if (o.sfx) {
-      playSfx(o.sfx);
-      if (s.haptics) platform.haptics.impact('light');
-    }
+    // A light buzz, like a phone keyboard's, when the set ends up marked; no sound.
+    if (o.state !== 'empty' && s.haptics) platform.haptics.impact('light');
     if (o.pop) {
       this.popId = `s${i}_${j}`;
       this.popUntil = this.t + POP_S;
@@ -253,7 +251,7 @@ export class WorkoutScene extends MenuScene {
   private askFinish(): void {
     const w = this.workout;
     if (!w) return;
-    sfx('ui_confirm');
+    buzz();
     const lines = finishQuestion(w);
     if (!lines) {
       this.later(() => this.finish());
@@ -280,7 +278,7 @@ export class WorkoutScene extends MenuScene {
 
   protected override back(): void {
     if (this.leaving) return;
-    sfx('ui_back');
+    buzz();
     this.goHome();
   }
 

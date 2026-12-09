@@ -197,22 +197,22 @@ describe('tappable items', () => {
 describe('tapOutcome', () => {
   const w = day(FIVE_BY_FIVE, 0);
 
-  it('empty → made: set_done, the clock starts at the easy rest, a pop', () => {
+  it('empty → made: the clock starts at the easy rest, a pop', () => {
     const o = tapOutcome(w, 0, 0, REST, NOW + 1000);
     expect(o?.workout.lifts[0]?.sets[0]?.done).toBe(5);
-    expect(o?.sfx).toBe('set_done');
+    expect(o?.state).toBe('made');
     expect(o?.madeFromEmpty).toBe(true);
     expect(o?.pop).toBe(true);
     expect(o?.workout.restFrom).toBe(NOW + 1000);
     expect(o?.workout.restFor).toBe(90);
   });
 
-  it('made → short: set_miss and the failed rest', () => {
+  it('made → short: the failed rest', () => {
     const a = tapOutcome(w, 0, 0, REST, NOW);
     if (!a) throw new Error();
     const b = tapOutcome(a.workout, 0, 0, REST, NOW + 5);
     expect(b?.workout.lifts[0]?.sets[0]?.done).toBe(4);
-    expect(b?.sfx).toBe('set_miss');
+    expect(b?.state).toBe('short');
     expect(b?.madeToShort).toBe(true);
     expect(b?.madeFromEmpty).toBe(false);
     expect(b?.workout.restFor).toBe(300);

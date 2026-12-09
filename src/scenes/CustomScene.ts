@@ -20,7 +20,7 @@ import {
   GOLD,
   hitTest,
   MenuScene,
-  sfx,
+  buzz,
   type MenuItem,
 } from '../ui';
 import { backItem, drawHeader, HEADER_H, Scroller } from './common';
@@ -153,7 +153,7 @@ export class CustomScene extends MenuScene {
   private setPerWeek(dir: number): void {
     const n = this.copy.perWeek + dir;
     this.copy.perWeek = n > 6 ? 1 : n < 1 ? 6 : n;
-    sfx('ui_move');
+    buzz();
   }
 
   protected override adjust(it: MenuItem, dx: number): void {
@@ -171,7 +171,7 @@ export class CustomScene extends MenuScene {
       this.setPerWeek(1);
       return;
     }
-    sfx('ui_confirm');
+    buzz();
     if (id === 'save') {
       this.save();
       return;
@@ -279,7 +279,7 @@ export class CustomScene extends MenuScene {
 
   protected override back(): void {
     if (this.leaving) return;
-    sfx('ui_back');
+    buzz();
     if (!this.dirty) {
       this.leaving = true;
       this.later(() => flow.programs());

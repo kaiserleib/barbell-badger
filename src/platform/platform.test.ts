@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createWebPlatform } from './index';
-import { WebHaptics } from './web/haptics';
+import { isIos, WebHaptics } from './web/haptics';
 import { MemoryStorage, WebStorage, type KeyValueBacking } from './web/storage';
 
 function mapBacking(): KeyValueBacking & { map: Map<string, string> } {
@@ -67,8 +67,35 @@ describe('WebHaptics', () => {
     expect(vibrate).toHaveBeenNthCalledWith(2, 35);
   });
 
-  it('is a no-op without navigator.vibrate', () => {
-    expect(() => new WebHaptics(null).impact('medium')).not.toThrow();
+  it('is a no-op without navigator.vibrate or the iOS tick', () => {
+    expect(() => new WebHaptics(null, null).impact('medium')).not.toThrow();
+  });
+
+  it('falls back to the iOS switch tick when there is no vibrate', () => {
+    const tap = vi.fn();
+    new WebHaptics(null, tap).impact('light');
+    expect(tap).toHaveBeenCalledOnce();
+  });
+
+  it('prefers vibrate over the iOS tick', () => {
+    const vibrate = vi.fn(() => true);
+    const tap = vi.fn();
+    new WebHaptics(vibrate, tap).impact('light');
+    expect(vibrate).toHaveBeenCalledWith(10);
+    expect(tap).not.toHaveBeenCalled();
+  });
+
+  it('knows iPhone and iPad Safari', () => {
+    expect(isIos({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X)' })).toBe(
+      true,
+    );
+    expect(
+      isIos({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 5 }),
+    ).toBe(true);
+    expect(
+      isIos({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 }),
+    ).toBe(false);
+    expect(isIos({ userAgent: 'Mozilla/5.0 (Linux; Android 15)' })).toBe(false);
   });
 });
 

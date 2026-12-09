@@ -14,8 +14,8 @@ import {
 const presets = SFX as Record<string, SfxPreset>;
 
 describe('sfx presets', () => {
-  it('include the menu sounds src/ui plays', () => {
-    for (const id of ['ui_move', 'ui_confirm', 'ui_back']) expect(SFX_IDS).toContain(id);
+  it('hold only the alerts: menus and set taps buzz instead', () => {
+    expect([...SFX_IDS].sort()).toEqual(['cheer', 'rest_done']);
   });
 
   it('have finite, bounded durations', () => {

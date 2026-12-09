@@ -24,7 +24,7 @@ import {
   drawSelectBar,
   ITEM,
   MenuScene,
-  sfx,
+  buzz,
   textY,
   type MenuItem,
 } from '../ui';
@@ -130,16 +130,16 @@ export class HomeScene extends MenuScene {
     const m = this.m;
     switch (it.id) {
       case 'brick':
-        sfx('ui_move');
+        buzz();
         this.brick.say(m.mood.mood, this.vars());
         return;
       case 'prevDay':
       case 'nextDay':
-        sfx('ui_move');
+        buzz();
         setNextDay(m.day + (it.id === 'nextDay' ? 1 : -1));
         return;
       case 'start':
-        sfx('ui_confirm');
+        buzz();
         if (!m.hasProgram) this.later(() => flow.programs());
         else
           this.later(() => {
@@ -148,7 +148,7 @@ export class HomeScene extends MenuScene {
           });
         return;
       case 'discard':
-        sfx('ui_confirm');
+        buzz();
         this.later(() =>
           flow.confirm({
             title: 'DISCARD?',
@@ -161,15 +161,15 @@ export class HomeScene extends MenuScene {
         );
         return;
       case 'history':
-        sfx('ui_confirm');
+        buzz();
         this.later(() => flow.history());
         return;
       case 'programs':
-        sfx('ui_confirm');
+        buzz();
         this.later(() => flow.programs());
         return;
       case 'settings':
-        sfx('ui_confirm');
+        buzz();
         this.later(() => flow.settings());
         return;
     }

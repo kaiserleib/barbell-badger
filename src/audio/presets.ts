@@ -76,71 +76,7 @@ export function voicePitch(v: SfxVoice, pitch: number, rep = 0): number {
 // Soft edges: triangles and sines, pulses behind a low-pass, a few ms of attack.
 // Chatty sounds stay quiet; only rare, important ones get real weight.
 export const SFX = {
-  // --- Menus (used by src/ui). ---
-  ui_move: [{ wave: 'triangle', freq: 880, attack: 0.002, decay: 0.04, vol: 0.2 }],
-  ui_confirm: [
-    {
-      wave: 'triangle',
-      freq: 659,
-      attack: 0.002,
-      decay: 0.05,
-      sustain: 0.6,
-      hold: 0.06,
-      release: 0.07,
-      vol: 0.24,
-      arp: [0, 5],
-      arpRate: 0.05,
-    },
-    {
-      wave: 'square',
-      duty: 0.25,
-      freq: 1319,
-      decay: 0.09,
-      vol: 0.05,
-      lowpass: 3000,
-      delay: 0.05,
-    },
-  ],
-  ui_back: [
-    {
-      wave: 'triangle',
-      freq: 880,
-      attack: 0.002,
-      decay: 0.05,
-      sustain: 0.5,
-      hold: 0.04,
-      release: 0.06,
-      vol: 0.2,
-      arp: [0, -5],
-      arpRate: 0.05,
-    },
-  ],
-  // --- The training log. ---
-  /** A set marked done: a short wooden knock. */
-  set_done: [
-    {
-      wave: 'triangle',
-      freq: 523,
-      attack: 0.002,
-      decay: 0.05,
-      vol: 0.24,
-      arp: [0, 7],
-      arpRate: 0.035,
-    },
-    { wave: 'noise', freq: 0.9, decay: 0.03, vol: 0.08, lowpass: 2200 },
-  ],
-  /** A set marked short: one low, soft note. */
-  set_miss: [
-    {
-      wave: 'triangle',
-      freq: 330,
-      attack: 0.002,
-      decay: 0.12,
-      vol: 0.2,
-      arp: [0, -3],
-      arpRate: 0.06,
-    },
-  ],
+  // Menus and set taps make no sound: they buzz (src/ui `buzz`).
   /** The rest timer ran out: three bright bell notes. */
   rest_done: [
     {

@@ -5,7 +5,7 @@ import type { Renderer } from '../gfx/renderer';
 import type { LogEntry } from '../lift';
 import { liftName } from '../lift';
 import { getSave } from '../meta';
-import { DIM, drawSelectBar, GOLD, hitTest, ITEM, MenuScene, sfx, type MenuItem } from '../ui';
+import { DIM, drawSelectBar, GOLD, hitTest, ITEM, MenuScene, buzz, type MenuItem } from '../ui';
 import { backItem, drawHeader, HEADER_H, Scroller } from './common';
 import { flow } from './flow';
 import { setsOutcome, type SetsOutcome } from './resultsModel';
@@ -125,13 +125,13 @@ export class HistoryScene extends MenuScene {
     }
     const e = this.byId.get(it.id);
     if (!e) return;
-    sfx('ui_confirm');
+    buzz();
     this.later(() => flow.entry({ at: e.at }));
   }
 
   protected override back(): void {
     if (this.leaving) return;
-    sfx('ui_back');
+    buzz();
     this.leaving = true;
     this.later(() => flow.home());
   }

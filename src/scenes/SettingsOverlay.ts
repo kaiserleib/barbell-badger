@@ -20,7 +20,7 @@ import {
   pipTotal,
   PRIVACY_URL,
   restDef,
-  sfx,
+  buzz,
   sliderDef,
   snapSetting,
   stepSetting,
@@ -143,7 +143,7 @@ export class SettingsOverlay extends MenuScene {
     if (next === getSettings()[def.key]) return;
     updateSettings({ [def.key]: next });
     // SFX gets an audible preview at the new level; music is already audible.
-    sfx('ui_move');
+    buzz();
   }
 
   /** One step of a cycling row; `dir` is +1 (up, right) or -1. */
@@ -151,19 +151,19 @@ export class SettingsOverlay extends MenuScene {
     const s = getSettings();
     if (id === 'unit') {
       setUnit(s.unit === 'lb' ? 'kg' : 'lb');
-      sfx('ui_confirm');
+      buzz();
       return;
     }
     if (id === 'haptics') {
       updateSettings({ haptics: !s.haptics });
       if (!s.haptics) platform.haptics.impact('light');
-      sfx('ui_confirm');
+      buzz();
       return;
     }
     const patch = gymStep(id, s, dir);
     if (!patch) return;
     updateSettings(patch);
-    sfx('ui_move');
+    buzz();
   }
 
   protected override adjust(it: MenuItem, dx: number): void {
@@ -196,7 +196,7 @@ export class SettingsOverlay extends MenuScene {
         this.back();
         break;
       case 'reset':
-        sfx('ui_confirm');
+        buzz();
         this.later(() =>
           flow.confirm({
             title: 'ERASE?',
@@ -212,7 +212,7 @@ export class SettingsOverlay extends MenuScene {
         );
         break;
       case 'privacy':
-        sfx('ui_confirm');
+        buzz();
         openExternal(PRIVACY_URL);
         break;
     }
@@ -220,7 +220,7 @@ export class SettingsOverlay extends MenuScene {
 
   protected override back(): void {
     if (this.closing) return;
-    sfx('ui_back');
+    buzz();
     this.closing = true;
     this.later(() => flow.closeOverlay());
   }

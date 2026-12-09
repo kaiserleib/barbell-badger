@@ -12,7 +12,7 @@ import {
   drawButton,
   ITEM,
   MenuScene,
-  sfx,
+  buzz,
   type MenuItem,
 } from '../ui';
 import { drawHeader } from './common';
@@ -81,13 +81,13 @@ export class ResultsScene extends MenuScene {
 
   protected activate(it: MenuItem): void {
     if (it.id !== 'home' || this.leaving) return;
-    sfx('ui_confirm');
+    buzz();
     this.leave();
   }
 
   protected override back(): void {
     if (this.leaving) return;
-    sfx('ui_back');
+    buzz();
     this.leave();
   }
 

@@ -19,7 +19,7 @@ import {
   hitTest,
   ITEM,
   MenuScene,
-  sfx,
+  buzz,
   type MenuItem,
 } from '../ui';
 import { backItem, drawHeader, HEADER_H, Scroller } from './common';
@@ -135,7 +135,7 @@ export class StartWeightsScene extends MenuScene {
     const next = stepWeight(row.weight, dir, row.lift, this.gear);
     if (next === row.weight) return;
     this.rows[k] = { ...row, weight: next };
-    sfx('ui_move');
+    buzz();
   }
 
   protected override adjust(it: MenuItem, dx: number): void {
@@ -204,7 +204,7 @@ export class StartWeightsScene extends MenuScene {
   private confirm(): void {
     const p = this.program;
     if (!p) return;
-    sfx('ui_confirm');
+    buzz();
     if (this.current) {
       this.saveWeights(p);
       this.leaving = true;
@@ -253,7 +253,7 @@ export class StartWeightsScene extends MenuScene {
 
   protected override back(): void {
     if (this.leaving) return;
-    sfx('ui_back');
+    buzz();
     this.leaving = true;
     this.later(() => flow.programs());
   }

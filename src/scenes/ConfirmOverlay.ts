@@ -8,7 +8,7 @@ import {
   drawButton,
   drawPanel,
   MenuScene,
-  sfx,
+  buzz,
   type MenuItem,
 } from '../ui';
 import { flow } from './flow';
@@ -57,7 +57,7 @@ export class ConfirmOverlay extends MenuScene {
       this.back();
       return;
     }
-    sfx('ui_confirm');
+    buzz();
     this.closing = true;
     const fn = this.data.onYes;
     this.later(() => {
@@ -68,7 +68,7 @@ export class ConfirmOverlay extends MenuScene {
 
   protected override back(): void {
     if (this.closing) return;
-    sfx('ui_back');
+    buzz();
     this.closing = true;
     this.later(() => flow.closeOverlay());
   }

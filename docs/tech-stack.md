@@ -99,7 +99,7 @@ Import `src/lift` through its `index.ts`. Scenes read and write the save only th
 `sprite(id, x, y, opts?)`, `rect`, `text(str, x, y, { color, align, shadow, font })`, `circle`, plus `offsetY`, `shakeX/Y`, `width`, `height` and the raw `ctx`. Sprite positions are centers, rounded to whole pixels at draw time. A missing sprite id draws nothing.
 
 ### Input (`src/input`)
-`main.ts` attaches the one `InputManager` to the canvas. Every Pointer Event reaches the top scene's `onPointer` as a `ScenePointer` in logical buffer px (touch and pen presses are captured so a scroll drag keeps reporting off the canvas). Keys become `UiEvent`s for the top `UiScene`: `confirm` (Enter, Space), `pause` (Esc, P; menus treat it as back) and `nav` (arrows, repeating while held; WASD through `bindWasdNav` in `src/ui/keys.ts`). There is no hover-dependent UI.
+`main.ts` attaches the one `InputManager` to the canvas. Every Pointer Event reaches the top scene's `onPointer` as a `ScenePointer` in logical buffer px (touch and pen presses are captured so a scroll drag keeps reporting off the canvas). Keys become `UiEvent`s for the top `UiScene`: `confirm` (Enter, Space), `pause` (Esc, P; menus treat it as back) `nav` (arrows, repeating while held; WASD through `bindWasdNav` in `src/ui/keys.ts`) and `char` (digits, `.` or `,`, Backspace, for the number pad; T11). There is no hover-dependent UI.
 
 ## Rules of the road
 
@@ -127,7 +127,7 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 
 | Hook | Shape |
 |---|---|
-| `__scene.name()` | Class name of the top scene: `'BootScene'`, `'HomeScene'`, `'WorkoutScene'`, `'WeightOverlay'`, `'ResultsScene'`, `'HistoryScene'`, `'EntryOverlay'`, `'ProgramScene'`, `'StartWeightsScene'`, `'CustomScene'`, `'LiftPickerOverlay'`, `'SlotOverlay'`, `'SettingsOverlay'`, `'ConfirmOverlay'` |
+| `__scene.name()` | Class name of the top scene: `'BootScene'`, `'HomeScene'`, `'WorkoutScene'`, `'WeightOverlay'`, `'ResultsScene'`, `'HistoryScene'`, `'EntryOverlay'`, `'ProgramScene'`, `'StartWeightsScene'`, `'CustomScene'`, `'LiftPickerOverlay'`, `'SlotOverlay'`, `'SettingsOverlay'`, `'ConfirmOverlay'`, `'NumPadOverlay'` |
 | `__scene.depth()` | Scenes on the stack |
 | `__scene.items()` | The top menu's items: `{ id, x, y, w, h, cssX, cssY }[]` (buffer px, plus the CSS-px centre to click); `[]` outside menus |
 | `__scene.flow` | The scene router (`flow.home()`, `flow.workout()`…) |

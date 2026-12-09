@@ -14,7 +14,7 @@ import {
   drawPanel,
   ITEM,
   MenuScene,
-  sfx,
+  buzz,
   TEXT,
   type MenuItem,
 } from '../ui';
@@ -180,7 +180,7 @@ export class EntryOverlay extends MenuScene {
       return;
     }
     if (!this.entry) return;
-    sfx('ui_confirm');
+    buzz();
     const at = this.at;
     this.later(() =>
       flow.confirm({
@@ -199,7 +199,7 @@ export class EntryOverlay extends MenuScene {
 
   protected override back(): void {
     if (this.closing) return;
-    sfx('ui_back');
+    buzz();
     this.closing = true;
     this.later(() => flow.closeOverlay());
   }

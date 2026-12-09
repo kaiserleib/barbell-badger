@@ -64,8 +64,8 @@ Full screens use the scaffold's drifting-star backdrop (`drawBackdrop`). Overlay
 
 | Moment | Reaction |
 |---|---|
-| A set made | `set_done`, light haptic, the circle pops: drawn 2 px larger for 0.1 s |
-| A set short | `set_miss`, light haptic |
+| A set made | light haptic, no sound, the circle pops: drawn 2 px larger for 0.1 s |
+| A set short | light haptic, no sound |
 | Rest target reached | `rest_done`, medium haptic, the clock turns mint |
 | Results streak | counts up over 0.8 s |
 | Milestone | Brick flexes, `cheer`, "NEW MILESTONE!" blinks at 2 Hz |

@@ -1,4 +1,5 @@
-import { playSfx } from '../audio';
+import { getSettings } from '../meta';
+import { platform } from '../platform';
 import type { Scene, ScenePointer } from '../engine/scene';
 import type { Renderer } from '../gfx/renderer';
 import type { UiEvent } from '../input';
@@ -17,8 +18,12 @@ export function isUiScene(s: Scene | undefined): s is UiScene {
   return !!s && typeof (s as Partial<UiScene>).onUi === 'function';
 }
 
-export function sfx(id: 'ui_move' | 'ui_confirm' | 'ui_back'): void {
-  playSfx(id);
+/**
+ * Every tap and menu move: a light haptic, like a phone keyboard's, when haptics are on.
+ * Menus make no sound (Kaiser found the arcade boops silly in a workout log).
+ */
+export function buzz(): void {
+  if (getSettings().haptics) platform.haptics.impact('light');
 }
 
 /**
@@ -41,7 +46,7 @@ export abstract class MenuScene implements UiScene {
       activate: (it) => this.activate(it),
       adjust: (it, dx) => this.adjust(it, dx),
       drag: (it, x, first) => this.drag(it, x, first),
-      moved: () => sfx('ui_move'),
+      moved: () => buzz(),
     });
   }
 

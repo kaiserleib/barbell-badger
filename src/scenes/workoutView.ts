@@ -216,7 +216,6 @@ export interface TapOutcome {
   workout: Workout;
   /** The set's new state. */
   state: CircleState;
-  sfx: 'set_done' | 'set_miss' | null;
   /** A set went from empty to made. */
   madeFromEmpty: boolean;
   /** A set went from made to short. */
@@ -246,7 +245,6 @@ export function tapOutcome(
   return {
     workout: next,
     state,
-    sfx: state === 'made' ? 'set_done' : state === 'short' ? 'set_miss' : null,
     madeFromEmpty: was === 'empty' && state === 'made',
     madeToShort: was === 'made' && state === 'short',
     pop: was !== 'made' && state === 'made',

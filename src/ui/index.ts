@@ -7,7 +7,7 @@ export {
   type MenuHandlers,
   type MenuItem,
 } from './menu';
-export { isUiScene, MenuScene, sfx, type UiScene } from './menuScene';
+export { buzz, isUiScene, MenuScene, type UiScene } from './menuScene';
 export * from './draw';
 export * from './results';
 export * from './settings';

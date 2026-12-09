@@ -27,7 +27,7 @@ import {
   drawSelectBar,
   ITEM,
   MenuScene,
-  sfx,
+  buzz,
   TEXT,
   textY,
   type MenuItem,
@@ -174,7 +174,7 @@ export class WeightOverlay extends MenuScene {
     const next = stepWeight(this.value, delta, stepFor(c.gear.smallest), c.floor);
     if (next === this.value) return;
     this.value = next;
-    sfx('ui_move');
+    buzz();
   }
 
   protected override adjust(it: MenuItem, dx: number): void {
@@ -222,7 +222,7 @@ export class WeightOverlay extends MenuScene {
       return;
     }
     if (id === 'today' || id === 'always') {
-      sfx('ui_confirm');
+      buzz();
       applyWeight(c.lift, this.value, id === 'always');
       this.closing = true;
       this.later(() => flow.closeOverlay());
@@ -233,7 +233,7 @@ export class WeightOverlay extends MenuScene {
 
   protected override back(): void {
     if (this.closing) return;
-    sfx('ui_back');
+    buzz();
     this.closing = true;
     this.later(() => flow.closeOverlay());
   }

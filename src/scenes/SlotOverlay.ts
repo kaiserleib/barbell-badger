@@ -12,7 +12,7 @@ import {
   drawPanel,
   drawSelectBar,
   MenuScene,
-  sfx,
+  buzz,
   type MenuItem,
 } from '../ui';
 import { flow } from './flow';
@@ -116,7 +116,7 @@ export class SlotOverlay extends MenuScene {
     const next = stepSlot(this.slot, f, dir);
     if (JSON.stringify(next) === JSON.stringify(this.slot)) return;
     this.slot = next;
-    sfx('ui_move');
+    buzz();
   }
 
   protected override adjust(it: MenuItem, dx: number): void {
@@ -138,7 +138,7 @@ export class SlotOverlay extends MenuScene {
       this.back();
       return;
     }
-    sfx('ui_confirm');
+    buzz();
     if (id === 'save') {
       this.closing = true;
       const s = { ...this.slot };
@@ -167,7 +167,7 @@ export class SlotOverlay extends MenuScene {
 
   protected override back(): void {
     if (this.closing) return;
-    sfx('ui_back');
+    buzz();
     this.closing = true;
     this.later(() => flow.closeOverlay());
   }
