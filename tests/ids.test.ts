@@ -11,7 +11,7 @@ import { EVENT_TYPES } from './sim/harness';
 // sfx, song or sprite id that nothing defines fails silently at run time. This reads
 // the source. When a ticket adds a sprite id prefix, add it to SPRITE_PREFIXES.
 
-const SPRITE_PREFIXES = ['ph', 'icon', 'ui', 'fx'];
+const SPRITE_PREFIXES = ['ph', 'icon', 'ui', 'fx', 'brick'];
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -42,7 +42,8 @@ describe('id audit', () => {
     const unemitted = ['hitstop', 'toast'];
     expect(keys.filter((k) => !emitted.has(k)).sort()).toEqual(unemitted.sort());
     // Heard by nobody on purpose: a marker for tools and tests.
-    const silent = ['runStarted', 'lifeLost'];
+    // pauseRequested lost its listener with GameScene; T07 retires the arcade events.
+    const silent = ['runStarted', 'lifeLost', 'pauseRequested'];
     expect(keys.filter((k) => !heard.has(k)).sort()).toEqual(silent.sort());
   });
 
@@ -61,7 +62,9 @@ describe('id audit', () => {
     ]);
     const known = new Set<string>(SFX_IDS);
     expect([...used].filter((id) => !known.has(id))).toEqual([]);
-    expect(SFX_IDS.filter((id) => !used.has(id))).toEqual([]);
+    // Presets landed in T00 for the workout (T02) and results (T04) screens to play.
+    const planned = ['set_done', 'set_miss', 'rest_done', 'cheer'];
+    expect(SFX_IDS.filter((id) => !used.has(id) && !planned.includes(id))).toEqual([]);
   });
 
   it('every song requested exists', () => {

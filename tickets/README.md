@@ -1,45 +1,43 @@
 # Tickets
 
-Each ticket is a self-contained brief for one subagent. Tickets inside a wave run **in parallel**, each in its own git worktree; the coordinator merges a wave before starting the next. Write tickets from `TEMPLATE.md`.
+Each ticket is a self-contained brief for one subagent. Tickets inside a wave run **in parallel**, each in its own git worktree; the coordinator merges a wave before starting the next. Tickets are written from `TEMPLATE.md`.
 
 ## Waves
 
-> Fill this in once `docs/design.md` is written. The shape below is the one that has worked: foundations with no gameplay dependencies first, then features that only need the foundations, then the things that need features, then integration. Rename, split and merge to fit the game.
-
 ```
-Wave 0  T00 scaffold + contracts                    (done: this repo as stamped, plus the game's
-                                                     contract types and events, by the coordinator)
+Wave 0  T00 engine, save, Brick, routing, stubs, docs           (coordinator: done)
 
-Wave 1  input tuning    art kit + palette    sound effects    music
-        save data       backgrounds          (anything with no gameplay dependency)
+Wave 1  T01 home        T02 workout       T03 weight overlay   T04 results
+        T05 programs    T06 settings      T07 retire the arcade scaffold
+        T08 lifter bots and balance
 
-Wave 2  player    the core mechanic(s)    enemies / obstacles    pickups
-        fx / juice    HUD
-
-Wave 3  director + levels    menus + flow    bosses / set pieces
-
-Wave 4  integration + bots + balance, then    PWA + deploy check  ∥  e2e + perf
+Wave 2  T09 integration: review the early screens, e2e, screenshots, a full session in a browser
+        T10 PWA, icon, theme, store text, README
 ```
 
-**Wave 0 is the coordinator's**, not a ticket for a subagent: write the docs, then replace the placeholder's types in `src/sim/types.ts`, `src/sim/world.ts` and `src/engine/events.ts` with the real game's contracts, give every planned feature folder a stub `GameModule` already listed in `src/game/modules.ts`, and delete the placeholder game (search for `PLACEHOLDER`). After that, a ticket replaces its own stub and never edits the module list, so parallel tickets don't conflict.
+Wave 0 landed more than contracts: before the switch to tickets, the coordinator wrote the progression engine (`src/lift`), the save (`src/meta`), Brick's sprites, lines and view (`src/art/brick.sprites.ts`, `src/content/brick.ts`, `src/coach`), the confirm overlay, and the history and custom-routine screens (`HistoryScene`, `EntryOverlay`, `CustomScene`, `LiftPickerOverlay`, `SlotOverlay`). Those five screens were written by a helper without a ticket; T09 reviews them against `docs/design.md`.
 
-| ID | Title | Depends on | Status |
-|---|---|---|---|
-| T00 | Scaffold, contracts, module stubs | — | todo |
-| | | | |
+| ID | Title | Wave | Depends on | Status |
+|---|---|---|---|---|
+| T00 | Engine, save, Brick, routing, stubs, docs | 0 | — | done |
+| T01 | Home screen | 1 | T00 | todo |
+| T02 | Workout screen | 1 | T00 | todo |
+| T03 | Weight overlay and plates | 1 | T00 | todo |
+| T04 | Results screen | 1 | T00 | todo |
+| T05 | Program list and start weights | 1 | T00 | todo |
+| T06 | Settings for the gym | 1 | T00 | todo |
+| T07 | Retire the arcade scaffold | 1 | T00 | todo |
+| T08 | Lifter bots and the balance table | 1 | T00 | todo |
+| T09 | Integration, e2e and screenshots | 2 | T01–T08 | todo |
+| T10 | PWA, icon, theme and store text | 2 | T01–T08 | todo |
 
 ## Rules for every ticket
 
-1. Read `CLAUDE.md`, `docs/design.md`, `docs/tech-stack.md` (especially Contracts and Rules of the road), `docs/art-direction.md` if you draw anything, and your ticket.
+1. Read `CLAUDE.md`, `docs/design.md`, `docs/tech-stack.md` (especially "This app's contracts" and "Rules of the road"), `docs/art-direction.md` if you draw anything, and your ticket.
 2. Stay inside your ticket's **Owns** paths. Everything else is read-only. If you truly need a change elsewhere, make the smallest additive change and list it under "Contract changes" in your ticket file.
-3. Code against the contracts as written. If a contract is wrong, say so in your ticket's notes rather than working around it silently.
-4. Done means: `npm run build`, `npm run test` and `npm run lint` all pass; the acceptance boxes are ticked (and an unticked box says honestly what was not verified); the ticket's `Status:` says `done`; your work is **committed** on your branch (one or a few commits, message starting with the ticket id); and your final message lists what you built, any contract changes, and follow-ups for later tickets.
-5. Don't push, don't touch other branches, don't install new dependencies.
-
-## Running a ticket with a subagent
-
-Suggested prompt:
-
-> You are implementing ticket `tickets/TNN-*.md` in this repository. Read `CLAUDE.md`, the docs it lists, and the ticket. Stay inside the ticket's **Owns** paths. Code against the contracts in `docs/tech-stack.md`. When done, run build/test/lint, tick the acceptance checklist in the ticket, set `Status: done`, commit, and summarize any contract changes or follow-ups.
-
-Use worktree isolation for parallel waves (the repo needs an initial commit). Merge each worktree after it finishes. With module stubs in place, expected conflicts are limited to append-only lists (`SPRITE_PREFIXES`, `EVENT_TYPES`, content and art indexes): resolve them by keeping both sides. After each wave, the coordinator runs the full suite and `npm run e2e` on the merged result and writes a short `WAVEn-NOTES.md` for the next wave if contracts moved.
+3. Code against the contracts as written (`src/lift`, `src/meta`, `src/coach`, `src/scenes/flow.ts`, `src/scenes/common.ts`). If a contract is wrong, say so in your ticket's Notes rather than working around it silently.
+4. Screens: extend `MenuScene`; change scenes only through `flow` inside `this.later(...)`; text upper case in the `ui` font; tap targets at least 22 px tall; draw in buffer coordinates for heights 400 to 520 (check both with `?h=400` and `?h=520`).
+5. Every screen ticket adds a gallery section `tools/sections/<screen>.ts` that draws its scene with a crafted save (`useMemorySave(debugSave('all'))` or `'lifting'`), so it can be looked at without a phone.
+6. Pure logic you add gets Vitest tests beside it. Don't edit `tests/ids.test.ts`: the coordinator updates its `planned` sfx list at merge.
+7. Done means: `npm run build`, `npm run test` and `npm run lint` all pass; the acceptance boxes are ticked (an unticked box says honestly what was not verified); `Status: done`; your work is **committed** on your branch (messages start with the ticket id); and your final message lists what you built, any contract changes, and follow-ups.
+8. Don't push, don't touch other branches, don't install dependencies or browsers.

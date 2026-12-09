@@ -1,6 +1,6 @@
 # Barbell Badger
 
-A mobile-first arcade game, developed in the browser and wrapped for iOS and Android with Capacitor. Built docs first, contracts before features, then self-contained tickets run in dependency waves by parallel subagents.
+A barbell workout log with a badger coach, mobile-first, developed in the browser and wrapped for iOS and Android with Capacitor. Stamped from game-factory. Built docs first, contracts before features, then self-contained tickets run in dependency waves by parallel subagents.
 
 **Read before working:**
 - `docs/design.md`: game design, numbers, content roster
@@ -8,7 +8,7 @@ A mobile-first arcade game, developed in the browser and wrapped for iOS and And
 - `docs/art-direction.md`: pixel art rules, palette, sprite id list
 - `tickets/README.md`: ticket index, dependency waves, rules for every ticket
 
-Code marked `PLACEHOLDER` is the scaffold's demo game. It shows the patterns and keeps the build green; the first build wave replaces it.
+This app has no world simulation: the "sim" is the progression engine in `src/lift` (pure, tested) and the screens are `MenuScene`s in `src/scenes`. The scaffold's arcade parts (`src/sim`, `src/game`, the stick, placeholder art and events) are retired by T07; see `docs/tech-stack.md` → "This app's contracts".
 
 ## Conventions
 - TypeScript strict. Vite. Vitest. No game framework. Canvas 2D at 240×400 logical px.

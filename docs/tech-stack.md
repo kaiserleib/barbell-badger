@@ -75,7 +75,10 @@ src/
   input/                  keyboard, pointer, floating stick → Intent
   meta/                   save schema, SaveStore, the app-wide save API
   ui/                     menu model, MenuScene base, drawing helpers, logo, settings model
-  scenes/                 Boot, Title, Game, Pause, Settings, Results, flow.ts (routing)
+  lift/                   the progression engine: programs, schemes, rules, streak, units (pure)
+  coach/                  Brick on screen: sprite poses, typed bubble, line picking, home mood
+  scenes/                 Boot, Home, Workout, Weight, Results, History, Entry, Program, StartWeights,
+                          Custom, LiftPicker, Slot, Settings, Confirm; flow.ts (routing), common.ts
   platform/               storage, haptics, lifecycle, orientation, store: web/ and capacitor/
   debug/                  URL flags, perf overlay
 tools/                    gallery and audio dev pages, PWA plugin, release and ad tooling
@@ -84,7 +87,25 @@ e2e/                      Playwright
 docs/, tickets/           design, contracts, the work
 ```
 
-## Contracts
+## This app's contracts
+
+Barbell Badger is a training log, not an arcade game: there is no world simulation. Its contracts are:
+
+| Contract | File | What it is |
+|---|---|---|
+| The lift model | `src/lift/types.ts` | `Program`, `Track`, `TrackState`, `Slot`, `Scheme`, `Rule`, `WorkSet`, `WorkLift`, `Change`, `Unit` |
+| The engine | `src/lift/engine.ts`, `workout.ts`, `streak.ts`, `units.ts`, `custom.ts` | pure functions: `startStates`, `prescribe`, `progress`, `restFor`, `startWorkout`, `tapSet`, `withDone`, `withTrackWeight`, `setsDone`, `finishWorkout`, `summarize`, `attendance`, `isMilestone`, `roundWeight`, `platesPerSide`, `stepFor`, `incIn`, `fmtWeight`, `customToProgram` |
+| Programs and lifts | `src/lift/programs.ts`, `library.ts` | `BUILT_IN`, `CUSTOM_ID`, `LIFTS`, `liftName` |
+| The save API | `src/meta/index.ts` | see `docs/design.md` → "The save" |
+| Brick | `src/coach/` | `Brick` (sprite, typing bubble, poses), `lineFor`, `homeMood`; lines in `src/content/brick.ts` |
+| Routing | `src/scenes/flow.ts` | one entry per screen; data types `StartWeightsData`, `WeightData`, `EntryData`, `LiftPickerData`, `SlotData`, `ConfirmData`, `Finished` |
+| Shared screen parts | `src/scenes/common.ts`, `ConfirmOverlay.ts` | header, back item, weight labels, `clock`, `Scroller` |
+
+Import `src/lift` through its `index.ts`. Scenes read and write the save only through `src/meta`. `Date.now()` is the clock for workouts and rest; `dayNumber()` the clock for attendance. `Math.random()` is fine in presentation (Brick's line picking).
+
+The arcade scaffold described below (`src/sim`, `src/game`, the stick, `GameEvents`, bots, ads) is unused by the app and is retired by T07; until then, keep it compiling.
+
+## Contracts (the scaffold's)
 
 The contracts are `src/sim/types.ts`, `src/sim/world.ts`, `src/engine/events.ts` (`GameEvents`), `src/gfx/renderer.ts` and `src/game/module.ts`. **Read them; they are short and commented.** Parallel tickets depend on these shapes.
 
@@ -145,7 +166,7 @@ Parsed in `src/debug/flags.ts`. Dev builds only, except `?seed`.
 | `?seed=XXXX` | Seed for the run's RNG (works in production builds too) |
 | `?t=N` | **Jump to moment:** boot straight into a run, `N` seconds in (`flow.launch({ startT })` → `startRun(world, startT)`). Store screenshots and ad capture depend on it; a game with levels adds `?level=` beside it and makes the skip restore whatever a level script would have done by then |
 | `?sandbox` | Boot straight into a run with the feature tickets' test keys live (placeholder: `1` / `2` drop a faller on the player) |
-| `?save=fresh` / `?save=all` | A throwaway in-memory save: a new player, or one who has everything (`src/ui/debugSaves.ts`). The stored save is untouched |
+| `?save=fresh` / `all` / `late` / `asleep` / `lifting` | A throwaway in-memory save (`src/ui/debugSaves.ts`, described in `docs/design.md` → "Dev moments"). The stored save is untouched |
 | `?mute` | Start with audio muted |
 | `?h=480` | Force the logical buffer height (400..520), for HUD layout checks |
 
@@ -155,10 +176,10 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 
 | Hook | Shape |
 |---|---|
-| `__scene.name()` | Class name of the top scene: `'BootScene'`, `'TitleScene'`, `'GameScene'`, `'PauseOverlay'`, `'SettingsOverlay'`, `'ResultsOverlay'` |
+| `__scene.name()` | Class name of the top scene: `'BootScene'`, `'HomeScene'`, `'WorkoutScene'`, `'WeightOverlay'`, `'ResultsScene'`, `'HistoryScene'`, `'EntryOverlay'`, `'ProgramScene'`, `'StartWeightsScene'`, `'CustomScene'`, `'LiftPickerOverlay'`, `'SlotOverlay'`, `'SettingsOverlay'`, `'ConfirmOverlay'` |
 | `__scene.depth()` | Scenes on the stack |
 | `__scene.items()` | The top menu's items: `{ id, x, y, w, h, cssX, cssY }[]` (buffer px, plus the CSS-px centre to click); `[]` outside menus |
-| `__scene.flow` | The scene router (`flow.launch({ seed, startT })`, `flow.title()`…) |
+| `__scene.flow` | The scene router (`flow.home()`, `flow.workout()`…) |
 | `__game.world` | The running `World`, also under a pause or results overlay; `null` in menus |
 | `__game.pause()` | `{ cssX, cssY }`: centre of the HUD pause button |
 | `__perf()` | With `?perf` or `?debug`: the last one-second window (`fps`, `tps`, `sim`, `render`, `frame` ms and maxima), `entities`, `particles`, and `run` (totals since `__perf.reset()`) |

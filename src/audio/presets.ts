@@ -146,6 +146,61 @@ export const SFX = {
       arpRate: 0.05,
     },
   ],
+  // --- The training log. ---
+  /** A set marked done: a short wooden knock. */
+  set_done: [
+    {
+      wave: 'triangle',
+      freq: 523,
+      attack: 0.002,
+      decay: 0.05,
+      vol: 0.24,
+      arp: [0, 7],
+      arpRate: 0.035,
+    },
+    { wave: 'noise', freq: 0.9, decay: 0.03, vol: 0.08, lowpass: 2200 },
+  ],
+  /** A set marked short: one low, soft note. */
+  set_miss: [
+    {
+      wave: 'triangle',
+      freq: 330,
+      attack: 0.002,
+      decay: 0.12,
+      vol: 0.2,
+      arp: [0, -3],
+      arpRate: 0.06,
+    },
+  ],
+  /** The rest timer ran out: three bright bell notes. */
+  rest_done: [
+    {
+      wave: 'sine',
+      freq: 1047,
+      attack: 0.002,
+      decay: 0.18,
+      vol: 0.3,
+      arp: [0, 0, 7],
+      arpRate: 0.16,
+    },
+    { wave: 'triangle', freq: 2093, decay: 0.08, vol: 0.06, delay: 0.32 },
+  ],
+  /** A finished workout or a streak milestone. */
+  cheer: [
+    {
+      wave: 'triangle',
+      freq: 523,
+      attack: 0.004,
+      decay: 0.1,
+      sustain: 0.6,
+      hold: 0.4,
+      release: 0.25,
+      vol: 0.26,
+      arp: [0, 4, 7, 12],
+      arpRate: 0.09,
+    },
+    { wave: 'square', duty: 0.25, freq: 1047, decay: 0.12, vol: 0.05, lowpass: 3500, delay: 0.36 },
+  ],
 } satisfies Record<string, SfxPreset>;
 
 export type SfxId = keyof typeof SFX;

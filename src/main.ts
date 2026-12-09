@@ -9,11 +9,10 @@ import { hudLayout, setHudViewport } from './game/hud';
 import { CanvasRenderer } from './gfx/canvasRenderer';
 import { setHitstopSink } from './gfx/fx';
 import { attachInput, input, setInputSettingsProvider } from './input';
-import { getSettings, onSaveChange } from './meta';
+import { flushSave, getSettings, onSaveChange } from './meta';
 import { platform, requestPersistentStorage } from './platform';
 import { registerServiceWorker, selectPlatform } from './platform/select';
 import { flow, initFlow } from './scenes/flow';
-import { GameScene } from './scenes/GameScene';
 import { applySettings, bindWasdNav, isUiScene, MenuScene, setMinHitSize } from './ui';
 
 const canvas = document.getElementById('game');
@@ -44,7 +43,8 @@ bindWasdNav((dx, dy) => {
 setInputSettingsProvider(getSettings);
 
 const perf = new DebugOverlay();
-const currentWorld = () => GameScene.current?.world ?? null;
+// No world simulation in this app (T07 retires the arcade scaffold that still reads this).
+const currentWorld = () => null;
 
 // The dev hooks contract (docs/tech-stack.md → "Dev hooks"): e2e, store screenshots
 // and ad capture drive the game through these, so keep their names and shapes.
@@ -119,11 +119,9 @@ await selectPlatform();
 onSaveChange((save) => applySettings(save.settings));
 applySettings(getSettings());
 
-// Page hidden on the web, App.pause in the native shell: a run in progress gets the pause menu.
-platform.lifecycle.onPause(() => {
-  const top = scenes.top;
-  if (top instanceof GameScene) top.pauseNow();
-});
+// Page hidden on the web, App.pause in the native shell: write the workout in progress now
+// rather than after the save's debounce, in case the app is closed from the background.
+platform.lifecycle.onPause(() => void flushSave());
 if (platform.kind === 'native') {
   platform.lifecycle.onPause(() => loop.pause());
   platform.lifecycle.onResume(() => syncLifecycle());

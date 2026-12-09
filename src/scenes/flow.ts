@@ -1,19 +1,21 @@
 // Scene routing. Scenes call these instead of importing each other, and main.ts hands
 // over the SceneManager once at boot.
 import type { SceneManager } from '../engine/scene';
-import type { RunResult } from '../meta';
+import type { Finished } from '../meta';
 import { BootScene } from './BootScene';
-import { GameScene, type GameSceneData } from './GameScene';
-import { PauseOverlay } from './PauseOverlay';
-import { ResultsOverlay } from './ResultsOverlay';
+import { ConfirmOverlay, type ConfirmData } from './ConfirmOverlay';
+import { CustomScene } from './CustomScene';
+import { EntryOverlay, type EntryData } from './EntryOverlay';
+import { HistoryScene } from './HistoryScene';
+import { HomeScene } from './HomeScene';
+import { LiftPickerOverlay, type LiftPickerData } from './LiftPickerOverlay';
+import { ProgramScene } from './ProgramScene';
+import { ResultsScene } from './ResultsScene';
 import { SettingsOverlay } from './SettingsOverlay';
-import { TitleScene } from './TitleScene';
-
-export interface ResultsData {
-  /** What RETRY relaunches. */
-  launch: GameSceneData;
-  result: RunResult;
-}
+import { SlotOverlay, type SlotData } from './SlotOverlay';
+import { StartWeightsScene, type StartWeightsData } from './StartWeightsScene';
+import { WeightOverlay, type WeightData } from './WeightOverlay';
+import { WorkoutScene } from './WorkoutScene';
 
 let sm: SceneManager | null = null;
 
@@ -28,12 +30,21 @@ function scenes(): SceneManager {
 
 export const flow = {
   boot: (): void => scenes().replace(new BootScene()),
-  title: (): void => scenes().replace(new TitleScene()),
-  /** A fresh run. `data.startT` is the "jump to moment" hook. */
-  launch: (data: GameSceneData = {}): void => scenes().replace(new GameScene(), data),
+  /** The home screen: Brick, the streak and the next workout. */
+  home: (): void => scenes().replace(new HomeScene()),
+  /** The workout in progress (opened or started from the save). */
+  workout: (): void => scenes().replace(new WorkoutScene()),
+  results: (data: Finished): void => scenes().replace(new ResultsScene(), data),
+  history: (): void => scenes().replace(new HistoryScene()),
+  programs: (): void => scenes().replace(new ProgramScene()),
+  startWeights: (data: StartWeightsData): void => scenes().replace(new StartWeightsScene(), data),
+  custom: (): void => scenes().replace(new CustomScene()),
   /** Overlays push over the current scene, which keeps rendering underneath, frozen. */
-  pause: (game: GameScene): void => scenes().push(new PauseOverlay(), game),
+  weight: (data: WeightData): void => scenes().push(new WeightOverlay(), data),
+  entry: (data: EntryData): void => scenes().push(new EntryOverlay(), data),
+  liftPicker: (data: LiftPickerData): void => scenes().push(new LiftPickerOverlay(), data),
+  slot: (data: SlotData): void => scenes().push(new SlotOverlay(), data),
+  confirm: (data: ConfirmData): void => scenes().push(new ConfirmOverlay(), data),
   settings: (): void => scenes().push(new SettingsOverlay()),
-  results: (data: ResultsData): void => scenes().push(new ResultsOverlay(), data),
   closeOverlay: (): void => scenes().pop(),
 };

@@ -4,12 +4,19 @@ import {
   getSave,
   getSettings,
   onSaveChange,
-  recordRun,
+  openWorkout,
+  saveWorkout,
+  setUnit,
+  trackStates,
+  chooseProgram,
+  completeWorkout,
+  currentProgram,
   resetSave,
   resetSaveForTests,
   updateSettings,
   useMemorySave,
 } from './index';
+import { isMilestone, withDone, type Workout } from '../lift';
 
 afterEach(() => resetSaveForTests());
 
@@ -24,26 +31,45 @@ describe('save API', () => {
     expect(getSettings().haptics).toBe(false);
   });
 
-  it('recordRun counts runs and keeps the best score', () => {
-    expect(recordRun(120)).toEqual({ score: 120, best: 120, prevBest: 0, newBest: true });
-    expect(recordRun(80)).toEqual({ score: 80, best: 120, prevBest: 120, newBest: false });
-    expect(recordRun(NaN).score).toBe(0);
-    expect(getSave().progress.highScore).toBe(120);
-    expect(getSave().stats.runs).toBe(3);
+  it('runs a program: choose, work out, finish, move on', () => {
+    chooseProgram('5x5', { squat: 135 });
+    expect(currentProgram()?.id).toBe('5x5');
+    expect(trackStates().squat?.weight).toBe(135);
+    const w = openWorkout(0);
+    expect(w?.dayName).toBe('WORKOUT A');
+    expect(openWorkout(1)).toBe(w);
+    let done = w as Workout;
+    done.lifts.forEach((l, li) =>
+      l.sets.forEach((s, si) => (done = withDone(done, li, si, s.reps))),
+    );
+    saveWorkout(done);
+    const f = completeWorkout(isMilestone, Date.UTC(2026, 11, 7, 18));
+    expect(f?.entry.changes[0]).toMatchObject({ lift: 'squat', from: 135, to: 140 });
+    expect(f?.after.streak).toBe(1);
+    expect(getSave().progress).toMatchObject({ nextDay: 1, workout: null });
+    expect(getSave().progress.history).toHaveLength(1);
+    expect(getSave().stats.workouts).toBe(1);
+    expect(trackStates().squat?.weight).toBe(140);
+  });
+
+  it('switches units, converting the weights', () => {
+    chooseProgram('5x5', { squat: 225 });
+    setUnit('kg');
+    expect(getSettings()).toMatchObject({ unit: 'kg', bar: 20, smallest: 1.25 });
+    expect(trackStates().squat?.weight).toBe(102.5);
   });
 
   it('notifies listeners across a memory-save swap', () => {
     const seen: number[] = [];
-    onSaveChange((s) => seen.push(s.progress.highScore));
+    onSaveChange((s) => seen.push(s.progress.nextDay));
     const crafted = createDefaultSave();
-    crafted.progress.highScore = 999;
+    crafted.progress.nextDay = 1;
     useMemorySave(crafted);
-    recordRun(1500);
-    expect(seen).toEqual([999, 1500]);
+    expect(seen).toEqual([1]);
   });
 
   it('resetSave wipes progress and settings', async () => {
-    recordRun(50);
+    chooseProgram('madcow', {});
     updateSettings({ sfxVolume: 0 });
     await resetSave();
     expect(getSave()).toEqual(createDefaultSave());

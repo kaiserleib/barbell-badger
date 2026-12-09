@@ -1,4 +1,6 @@
-export type DebugSaveId = 'fresh' | 'all';
+export type DebugSaveId = 'fresh' | 'all' | 'late' | 'asleep' | 'lifting';
+
+export const DEBUG_SAVE_IDS: readonly DebugSaveId[] = ['fresh', 'all', 'late', 'asleep', 'lifting'];
 
 export interface DebugFlags {
   /** FPS, tick time, entity counts, hitboxes. */
@@ -42,7 +44,7 @@ export function parseFlags(search: string, dev: boolean): DebugFlags {
     seed: seed ? seed : null,
     t: dev ? num(q.get('t')) : null,
     h: dev ? num(q.get('h')) : null,
-    save: dev && (save === 'fresh' || save === 'all') ? save : null,
+    save: dev && DEBUG_SAVE_IDS.includes(save as DebugSaveId) ? (save as DebugSaveId) : null,
     mute: dev && q.has('mute'),
   });
 }

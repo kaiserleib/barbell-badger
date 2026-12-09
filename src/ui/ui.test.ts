@@ -160,9 +160,13 @@ describe('results', () => {
 });
 
 describe('debug saves', () => {
-  it('fresh is a new player; all has progress', () => {
-    expect(debugSave('fresh').progress.highScore).toBe(0);
-    expect(debugSave('all').progress.highScore).toBeGreaterThan(0);
+  it('fresh is a new lifter; the others have a 5×5 log', () => {
+    expect(debugSave('fresh').progress.history).toEqual([]);
+    const all = debugSave('all');
+    expect(all.progress.program).toBe('5x5');
+    expect(all.progress.history).toHaveLength(30);
+    expect(all.progress.tracks.squat?.weight).toBeGreaterThan(135);
+    expect(debugSave('lifting').progress.workout).not.toBeNull();
   });
 });
 

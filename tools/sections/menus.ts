@@ -2,19 +2,15 @@ import '../../src/art';
 import type { Scene } from '../../src/engine/scene';
 import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
 import { VOID } from '../../src/gfx/palette';
-import { ResultsOverlay } from '../../src/scenes/ResultsOverlay';
 import { SettingsOverlay } from '../../src/scenes/SettingsOverlay';
-import { TitleScene } from '../../src/scenes/TitleScene';
+import { HomeScene } from '../../src/scenes/HomeScene';
 import { el, pixelCanvas, registerGallerySection } from '../galleryRegistry';
 
 // The menu screens, drawn by the real scenes (display only: nothing here takes input).
 registerGallerySection('Menus', (root, g) => {
-  const results = new ResultsOverlay();
-  results.enter({ launch: {}, result: { score: 1230, best: 1230, prevBest: 800, newBest: true } });
   const screens: [string, Scene][] = [
-    ['Title', new TitleScene()],
+    ['Home', new HomeScene()],
     ['Settings', new SettingsOverlay()],
-    ['Results', results],
   ];
   const grid = el('div', { class: 'grid' });
   const views = screens.map(([name, scene]) => {

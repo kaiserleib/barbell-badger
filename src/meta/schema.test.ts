@@ -15,8 +15,8 @@ describe('defaults', () => {
     const s = createDefaultSave();
     expect(s.version).toBe(SAVE_VERSION);
     expect(s.settings).toEqual(DEFAULT_SETTINGS);
-    expect(s.progress.highScore).toBe(0);
-    expect(s.stats.runs).toBe(0);
+    expect(s.progress.nextDay).toBe(0);
+    expect(s.stats.workouts).toBe(0);
   });
 
   it('hands out independent objects', () => {
@@ -29,8 +29,8 @@ describe('defaults', () => {
 describe('normalize', () => {
   it('round-trips a valid save', () => {
     const s = createDefaultSave();
-    s.progress.highScore = 1230;
-    s.stats.runs = 7;
+    s.progress.nextDay = 1230;
+    s.stats.workouts = 7;
     s.settings.haptics = false;
     expect(normalize(JSON.parse(serializeSave(s)))).toEqual(s);
   });
@@ -52,11 +52,11 @@ describe('normalize', () => {
   });
 
   it('repairs progress and stats', () => {
-    expect(normalize({ progress: { highScore: -5 }, stats: { runs: 2.9 } })).toMatchObject({
-      progress: { highScore: 0 },
-      stats: { runs: 2 },
+    expect(normalize({ progress: { nextDay: -5 }, stats: { workouts: 2.9 } })).toMatchObject({
+      progress: { nextDay: 0 },
+      stats: { workouts: 2 },
     });
-    expect(normalize({ progress: { highScore: NaN } }).progress.highScore).toBe(0);
+    expect(normalize({ progress: { nextDay: NaN } }).progress.nextDay).toBe(0);
   });
 
   it('drops unknown fields and always writes the current version', () => {
@@ -83,8 +83,8 @@ describe('parseSave', () => {
 
   it('keeps what it understands from a newer version', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    const s = parseSave(JSON.stringify({ version: SAVE_VERSION + 1, progress: { highScore: 50 } }));
-    expect(s.progress.highScore).toBe(50);
+    const s = parseSave(JSON.stringify({ version: SAVE_VERSION + 1, progress: { nextDay: 50 } }));
+    expect(s.progress.nextDay).toBe(50);
     expect(warn).toHaveBeenCalled();
     warn.mockRestore();
   });

@@ -78,6 +78,8 @@ function ramp5(outline: string, dark: string, base: string, light: string, hot: 
 export const PINK = ramp5('#58083c', '#b01070', '#ff2a9d', '#ff80c8', '#ffd0ec');
 export const ORANGE = ramp5('#581808', '#b84008', '#ff6c11', '#ffa858', '#ffe0b0');
 export const YELLOW = ramp5('#583800', '#b88800', '#f9c80e', '#ffe870', '#fff8c8');
+/** Set circles: the red of Brick's sweatband. */
+export const RED = ramp5('#500810', '#a01820', '#e03030', '#f87868', '#f8c8c0');
 export const MINT = ramp5('#064830', '#10a068', '#3dffb0', '#98ffd8', '#e0fff0');
 export const CYAN = ramp5('#063c58', '#1090b0', '#2de2e6', '#90f4f8', '#e0ffff');
 export const VIOLET = ramp5('#281060', '#6028b8', '#9d4dff', '#c498ff', '#ecdcff');
@@ -136,6 +138,7 @@ export const UI = ramp({
 
 /** Every named ramp, for the gallery and the quantization test. Append new ramps here. */
 export const RAMPS: Readonly<Record<string, Ramp>> = {
+  RED,
   PINK,
   ORANGE,
   YELLOW,
