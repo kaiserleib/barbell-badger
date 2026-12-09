@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrowNav, keyAction } from './keyboard';
+import { arrowNav, charFor, keyAction } from './keyboard';
 
 describe('key classification', () => {
   it('classifies actions', () => {
@@ -19,5 +19,20 @@ describe('key classification', () => {
     expect(arrowNav('ArrowLeft', out)).toBe(true);
     expect(out).toEqual({ x: -1, y: 0 });
     expect(arrowNav('KeyS', out)).toBe(false);
+  });
+
+  it('reads digits, decimal keys and backspace as characters', () => {
+    for (let d = 0; d <= 9; d++) {
+      expect(charFor(`Digit${d}`)).toBe(String(d));
+      expect(charFor(`Numpad${d}`)).toBe(String(d));
+      expect(keyAction(`Digit${d}`)).toBe('char');
+    }
+    for (const code of ['Period', 'Comma', 'NumpadDecimal', 'NumpadComma'])
+      expect(charFor(code)).toBe('.');
+    expect(charFor('Backspace')).toBe('back');
+    expect(keyAction('Backspace')).toBe('char');
+    expect(charFor('KeyA')).toBeNull();
+    expect(charFor('NumpadEnter')).toBeNull();
+    expect(keyAction('NumpadEnter')).toBe('confirm');
   });
 });

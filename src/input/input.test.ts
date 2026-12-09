@@ -82,4 +82,24 @@ describe('InputManager UI keys', () => {
     expect(im.handleKey('KeyQ', true, false)).toBe(false);
     expect(n).toBe(0);
   });
+
+  it('types digits, the decimal point and backspace as char events, repeats included', () => {
+    const im = make();
+    const seen: string[] = [];
+    im.onUi = (e: UiEvent) => seen.push(e.kind === 'char' ? e.ch : e.kind);
+    const codes = ['Digit2', 'Numpad5', 'Period', 'Comma', 'NumpadDecimal', 'Backspace'];
+    for (const code of codes) expect(im.handleKey(code, true, false)).toBe(true);
+    expect(im.handleKey('Backspace', true, true)).toBe(true);
+    expect(im.handleKey('Digit9', false, false)).toBe(true);
+    expect(seen).toEqual(['2', '5', '.', '.', '.', 'back', 'back']);
+  });
+
+  it('leaves the existing keys as they were', () => {
+    const im = make();
+    const seen: string[] = [];
+    im.onUi = (e: UiEvent) => seen.push(e.kind);
+    for (const code of ['Enter', 'NumpadEnter', 'Space', 'Escape', 'KeyP', 'ArrowDown'])
+      im.handleKey(code, true, false);
+    expect(seen).toEqual(['confirm', 'confirm', 'confirm', 'pause', 'pause', 'nav']);
+  });
 });

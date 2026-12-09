@@ -1,7 +1,8 @@
 import type { ScenePointer } from '../engine/scene';
 import { CYAN, VOID, WHITE } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
-import { liftName, withTrackWeight, type Gear, type Program } from '../lift';
+import type { UiEvent } from '../input';
+import { liftById, liftName, withTrackWeight, type Gear, type Program } from '../lift';
 import {
   chooseProgram,
   gear,
@@ -23,12 +24,14 @@ import {
 } from '../ui';
 import { backItem, drawHeader, HEADER_H, Scroller } from './common';
 import { flow } from './flow';
+import { weightSnap, type PadKey } from './numPad';
 import {
   changedTracks,
   noteLines,
   stepWeight,
   weightRows,
   weightsByTrack,
+  weightFloor,
   weightText,
   type WeightRow,
 } from './programModel';
@@ -81,6 +84,8 @@ export class StartWeightsScene extends MenuScene {
     this.rows.forEach((_, k) => {
       add(`r${k}`, 8, y, w - 112, ROW_H).adjustable = true;
       add(`m${k}`, w - 102, y, BTN, ROW_H);
+      // The number between − and +: a tap opens the number pad.
+      add(`n${k}`, w - 102 + BTN, y, 102 - 8 - 2 * BTN, ROW_H).adjustable = true;
       add(`p${k}`, w - 8 - BTN, y, BTN, ROW_H);
       y += ROW;
     });
@@ -134,7 +139,48 @@ export class StartWeightsScene extends MenuScene {
   }
 
   protected override adjust(it: MenuItem, dx: number): void {
-    if (it.id.startsWith('r')) this.step(Number(it.id.slice(1)), dx);
+    if (it.id.startsWith('r') || it.id.startsWith('n')) this.step(Number(it.id.slice(1)), dx);
+  }
+
+  /** The number pad for row `k`; its OK sets the row (START or SAVE still commits). */
+  private openPad(k: number, key?: PadKey): void {
+    const row = this.rows[k];
+    if (this.leaving || !row) return;
+    this.later(() =>
+      flow.numPad({
+        title: liftName(row.lift),
+        value: row.weight,
+        unit: this.gear.unit,
+        min: weightFloor(row.lift, this.gear),
+        snap: weightSnap(liftById(row.lift).equipment, this.gear),
+        onDone: (n) => {
+          const cur = this.rows[k];
+          if (cur) this.rows[k] = { ...cur, weight: n };
+        },
+        key,
+      }),
+    );
+  }
+
+  /** The row `k` that the focused item belongs to (name, −, number or +), or -1. */
+  private focusedRow(): number {
+    const id = this.menu.focused?.id ?? '';
+    return /^[rmnp]\d+$/.test(id) ? Number(id.slice(1)) : -1;
+  }
+
+  override onUi(e: UiEvent): void {
+    const k = this.focusedRow();
+    if (e.kind === 'char') {
+      // Typing on a focused row opens the pad with that key already typed.
+      if (e.ch !== 'back' && k >= 0) this.openPad(k, e.ch);
+      return;
+    }
+    // Enter on the row opens the pad; a tap on its name still only focuses it (activate).
+    if (e.kind === 'confirm' && this.menu.focused?.id === `r${k}`) {
+      this.openPad(k);
+      return;
+    }
+    super.onUi(e);
   }
 
   protected activate(it: MenuItem): void {
@@ -142,6 +188,10 @@ export class StartWeightsScene extends MenuScene {
     const id = it.id;
     if (id === 'back') {
       this.back();
+      return;
+    }
+    if (id.startsWith('n')) {
+      this.openPad(Number(id.slice(1)));
       return;
     }
     if (id.startsWith('m') || id.startsWith('p')) {
@@ -237,13 +287,13 @@ export class StartWeightsScene extends MenuScene {
       const k = Number(id.slice(1));
       const row = this.rows[k];
       if (!row) continue;
-      if (id.startsWith('m')) {
-        this.drawStepper(r, it, '-');
-        // The value sits between the two steppers.
-        const cx = Math.round((it.x + it.w + (w - 8 - BTN)) / 2);
-        r.text(weightText(row.weight, row.lift, this.gear.unit), cx, it.y + 7, {
+      if (id.startsWith('m')) this.drawStepper(r, it, '-');
+      else if (id.startsWith('n')) {
+        const p = o.pressed ? 1 : 0;
+        if (o.focused) drawSelectBar(r, it.x, it.y + p, it.w, it.h, this.t);
+        r.text(weightText(row.weight, row.lift, this.gear.unit), it.x + it.w / 2, it.y + p + 7, {
           align: 'center',
-          color: this.focused(`r${k}`) ? WHITE : ITEM,
+          color: o.focused || this.focused(`r${k}`) ? WHITE : ITEM,
         });
       } else if (id.startsWith('p')) this.drawStepper(r, it, '+');
       else drawButton(r, it, liftName(row.lift), { ...o, value: '', bare: true });

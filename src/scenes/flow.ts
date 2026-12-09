@@ -9,6 +9,7 @@ import { EntryOverlay, type EntryData } from './EntryOverlay';
 import { HistoryScene } from './HistoryScene';
 import { HomeScene } from './HomeScene';
 import { LiftPickerOverlay, type LiftPickerData } from './LiftPickerOverlay';
+import { NumPadOverlay, type NumPadData } from './NumPadOverlay';
 import { ProgramScene } from './ProgramScene';
 import { ResultsScene } from './ResultsScene';
 import { SettingsOverlay } from './SettingsOverlay';
@@ -46,5 +47,7 @@ export const flow = {
   slot: (data: SlotData): void => scenes().push(new SlotOverlay(), data),
   confirm: (data: ConfirmData): void => scenes().push(new ConfirmOverlay(), data),
   settings: (): void => scenes().push(new SettingsOverlay()),
+  /** The number pad, over start weights or the weight overlay: a weight typed, not stepped. */
+  numPad: (data: NumPadData): void => scenes().push(new NumPadOverlay(), data),
   closeOverlay: (): void => scenes().pop(),
 };
