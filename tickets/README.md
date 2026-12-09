@@ -30,6 +30,7 @@ Wave 0 landed more than contracts: before the switch to tickets, the coordinator
 | T08 | Lifter bots and the balance table | 1 | T00 | done |
 | T09 | Integration, e2e and screenshots | 2 | T01–T08 | done |
 | T10 | PWA, icon, theme and store text | 2 | T01–T08 | done |
+| T11 | Type a weight (number pad) | 3 | T03, T05 | todo |
 
 ## Rules for every ticket
 
