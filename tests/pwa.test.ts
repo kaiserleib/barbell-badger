@@ -2,8 +2,10 @@ import { readFileSync } from 'node:fs';
 import game from '../game.config.json';
 import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
+import type { Rollup } from 'vite';
+import { SWEATBAND } from '../src/art/brick.sprites';
 import { ICON_BG, renderIcon, renderScene } from '../tools/pwa/icons';
-import { STATIC_PRECACHE, WEB_ICONS } from '../tools/pwa/plugin';
+import { entryFiles, STATIC_PRECACHE, WEB_ICONS } from '../tools/pwa/plugin';
 import { encodePng, pngSize } from '../tools/pwa/png';
 
 type Img = { w: number; data: Uint8ClampedArray };
@@ -42,6 +44,26 @@ describe('PWA icons', () => {
     }
     // Nothing but backdrop in the corners a circular mask cuts off.
     expect(hexAt(mask, 2, 2)).toBe(ICON_BG);
+  });
+
+  it('maskable art stays inside the safe circle (40% of the size from the centre)', () => {
+    const mask = renderScene(8);
+    const r = mask.w * 0.4;
+    for (let y = 0; y < mask.h; y++) {
+      for (let x = 0; x < mask.w; x++) {
+        if (Math.hypot(x + 0.5 - mask.w / 2, y + 0.5 - mask.h / 2) > r) {
+          expect(hexAt(mask, x, y), `${x},${y}`).toBe(ICON_BG);
+        }
+      }
+    }
+  });
+
+  it("Brick's sweatband still reads at favicon size", () => {
+    const img = renderIcon(32, 'square');
+    let red = 0;
+    for (let y = 0; y < 32; y++)
+      for (let x = 0; x < 32; x++) if (hexAt(img, x, y) === SWEATBAND.base) red++;
+    expect(red).toBeGreaterThanOrEqual(10);
   });
 
   it('integer scales stay crisp pixel art', () => {
@@ -84,6 +106,7 @@ describe('identity', () => {
 describe('PWA manifest', () => {
   const manifest = JSON.parse(readFileSync('public/manifest.webmanifest', 'utf8')) as {
     name: string;
+    description: string;
     start_url: string;
     scope: string;
     display: string;
@@ -95,6 +118,7 @@ describe('PWA manifest', () => {
 
   it('describes a portrait fullscreen app on the theme color', () => {
     expect(manifest.name).toBe(game.name);
+    expect(manifest.description).toMatch(/workout log/);
     expect(manifest.display).toBe('fullscreen');
     expect(manifest.orientation).toBe('portrait');
     expect(manifest.background_color).toBe(game.themeColor);
@@ -123,5 +147,164 @@ describe('PWA manifest', () => {
     expect(html).toContain('href="icons/apple-touch-icon.png"');
     expect(html).toContain(`<meta name="theme-color" content="${game.themeColor}" />`);
     expect(html).toContain(`<title>${game.name}</title>`);
+  });
+});
+
+describe('offline app shell', () => {
+  it('precaches the entry chunk, its static imports and CSS, not lazy or tool chunks', () => {
+    const chunk = (fileName: string, name: string, isEntry: boolean, imports: string[]) => ({
+      type: 'chunk',
+      fileName,
+      name,
+      isEntry,
+      imports,
+      dynamicImports: [],
+      viteMetadata: { importedCss: new Set(isEntry && name === 'main' ? ['assets/main.css'] : []) },
+    });
+    const bundle = {
+      'assets/main.js': {
+        ...chunk('assets/main.js', 'main', true, ['assets/flow.js']),
+        dynamicImports: ['assets/capacitor.js'],
+      },
+      'assets/flow.js': chunk('assets/flow.js', 'flow', false, ['assets/audio.js']),
+      'assets/audio.js': chunk('assets/audio.js', 'audio', false, []),
+      'assets/capacitor.js': chunk('assets/capacitor.js', 'capacitor', false, []),
+      'assets/gallery.js': chunk('assets/gallery.js', 'gallery', true, ['assets/flow.js']),
+      'assets/main.css': { type: 'asset', fileName: 'assets/main.css' },
+    } as unknown as Rollup.OutputBundle;
+    expect(entryFiles(bundle, 'main')).toEqual([
+      'assets/audio.js',
+      'assets/flow.js',
+      'assets/main.css',
+      'assets/main.js',
+    ]);
+  });
+
+  // Runs the real tools/pwa/sw.js against fake Cache Storage and fetch, since no browser
+  // is available to check offline behaviour end to end.
+  type Res = { body: string };
+  type Handler = (event: Record<string, unknown>) => void;
+  const SCOPE = 'https://example.test/app/';
+
+  function worker(files: string[]) {
+    const handlers = new Map<string, Handler>();
+    const stores = new Map<string, Map<string, Res>>();
+    let online = true;
+    let claimed = false;
+    const key = (r: string | { url: string }, ignoreSearch = false): string => {
+      const u = new URL(typeof r === 'string' ? r : r.url, SCOPE);
+      if (ignoreSearch) u.search = '';
+      return u.href;
+    };
+    const fetch = (r: string | { url: string }): Promise<Res> =>
+      online ? Promise.resolve({ body: `net:${key(r)}` }) : Promise.reject(new Error('offline'));
+    const caches = {
+      open: (name: string) => {
+        const store = stores.get(name) ?? new Map<string, Res>();
+        stores.set(name, store);
+        return Promise.resolve({
+          addAll: async (urls: string[]) => {
+            for (const u of urls) store.set(key(u), { body: `cached:${key(u)}` });
+          },
+        });
+      },
+      keys: () => Promise.resolve([...stores.keys()]),
+      delete: (name: string) => Promise.resolve(stores.delete(name)),
+      match: (r: string | { url: string }, opts?: { ignoreSearch?: boolean }) => {
+        for (const store of stores.values()) {
+          const hit = store.get(key(r, opts?.ignoreSearch));
+          if (hit) return Promise.resolve(hit);
+        }
+        return Promise.resolve(undefined);
+      },
+    };
+    const self = {
+      __PRECACHE: { version: 'v2', files },
+      location: new URL(`${SCOPE}sw.js`),
+      addEventListener: (type: string, fn: Handler) => handlers.set(type, fn),
+      skipWaiting: () => Promise.resolve(),
+      clients: { claim: () => ((claimed = true), Promise.resolve()) },
+    };
+    const Response = { error: () => ({ body: 'error' }) };
+    new Function('self', 'caches', 'fetch', 'Response', readFileSync('tools/pwa/sw.js', 'utf8'))(
+      self,
+      caches,
+      fetch,
+      Response,
+    );
+    const run = async (type: string, extra: Record<string, unknown> = {}) => {
+      let done: Promise<unknown> | undefined;
+      let answer: Promise<Res> | undefined;
+      handlers.get(type)?.({
+        ...extra,
+        waitUntil: (p: Promise<unknown>) => (done = p),
+        respondWith: (p: Promise<Res>) => (answer = p),
+      });
+      await done;
+      return answer;
+    };
+    const get = (url: string, mode = 'no-cors', method = 'GET') =>
+      run('fetch', { request: { url: new URL(url, SCOPE).href, mode, method } });
+    return {
+      stores,
+      run,
+      get,
+      goOffline: () => (online = false),
+      claimed: () => claimed,
+    };
+  }
+
+  it('installs the shell, drops stale caches and launches offline', async () => {
+    const sw = worker(['./', 'index.html', 'assets/main-abc.js']);
+    sw.stores.set('barbell-badger-v1', new Map());
+    sw.stores.set('someone-else', new Map());
+    await sw.run('install');
+    await sw.run('activate');
+    expect([...sw.stores.keys()].sort()).toEqual(['barbell-badger-v2', 'someone-else']);
+    expect(sw.claimed()).toBe(true);
+
+    sw.goOffline();
+    const shell = `cached:${SCOPE}index.html`;
+    expect(await sw.get('./?save=all&mute', 'navigate')).toEqual({ body: shell });
+    expect(await sw.get('index.html', 'navigate')).toEqual({ body: shell });
+    expect(await sw.get('assets/main-abc.js')).toEqual({
+      body: `cached:${SCOPE}assets/main-abc.js`,
+    });
+    // Not ours to answer: other origins and writes go straight to the network.
+    expect(await sw.get('https://elsewhere.test/x.js')).toBeUndefined();
+    expect(await sw.get('index.html', 'no-cors', 'POST')).toBeUndefined();
+  });
+
+  it('serves the network first for other pages, falling back to the shell offline', async () => {
+    const sw = worker(['./', 'index.html']);
+    await sw.run('install');
+    expect(await sw.get('privacy.html', 'navigate')).toEqual({ body: `net:${SCOPE}privacy.html` });
+    sw.goOffline();
+    expect(await sw.get('privacy.html', 'navigate')).toEqual({ body: `cached:${SCOPE}index.html` });
+  });
+});
+
+describe('store listing', () => {
+  const md = readFileSync('store/listing.md', 'utf8');
+  const sections = [...md.matchAll(/^## (.+?) \[(\d+)\]\n([\s\S]*?)(?=^## |(?![\s\S]))/gm)];
+
+  it('fits every field in its store limit and leaves no template blanks', () => {
+    expect(sections.length).toBeGreaterThanOrEqual(6);
+    for (const [, title, limit, body] of sections) {
+      const text = (body ?? '').trim();
+      expect(text.length, title).toBeGreaterThan(0);
+      expect([...text].length, title).toBeLessThanOrEqual(Number(limit));
+    }
+    expect(md).not.toMatch(/\*…\*|Fill-in template/);
+    expect(md).not.toMatch(/arcade/i);
+  });
+
+  it('keywords are comma separated with no spaces', () => {
+    const kw = sections.find(([, title]) => title?.startsWith('Keywords'))?.[3]?.trim() ?? '';
+    expect(kw).toMatch(/^[^\s,]+(,[^\s,]+)+$/);
+  });
+
+  it('names the app as game.config.json does', () => {
+    expect(sections.find(([, title]) => title === 'Name')?.[3]?.trim()).toBe(game.name);
   });
 });

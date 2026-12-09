@@ -1,7 +1,7 @@
 // App icons composed from the game's own sprites and palette, so the PWA carries no
 // hand-made image files. Pure: returns RGBA buffers.
 import '../../src/art/brick.sprites';
-import { VOID, WHITE } from '../../src/gfx/palette';
+import { VOID } from '../../src/gfx/palette';
 import { getSpriteEntry, parseHex, type PixelBuffer } from '../../src/gfx/sprite';
 
 export type IconStyle =
@@ -51,31 +51,27 @@ function blit(dst: PixelBuffer, src: PixelBuffer, ox: number, oy: number, k = 1)
   }
 }
 
-// Interim icon scene: Brick's face on the scaffold's starry backdrop (T07 retired the
-// placeholder sprites it used to show). T10 redraws `renderScene` per the art direction;
-// everything below it (scaling, maskable margin, native assets) stays.
-const STARS: readonly (readonly [number, number, string])[] = [
-  [6, 9, VOID.haze],
-  [51, 5, WHITE],
-  [58, 27, VOID.grid],
-  [4, 38, VOID.grid],
-  [29, 14, VOID.haze],
-  [12, 56, WHITE],
-  [55, 52, VOID.haze],
-];
+// Brick's head on a plate-like indigo disc, so his dark outline and ears still read
+// against the near-black background at launcher sizes. No stars: at 32 px they are noise.
+const FACE_SCALE = 2;
+const FACE_AT = 8;
+const DISC_R = 27;
 
 /** The 64×64 scene (plus `margin` art pixels of backdrop on every side) at 1 px per art pixel. */
 export function renderScene(margin = 0): PixelBuffer {
   const size = ART + margin * 2;
   const img: PixelBuffer = { w: size, h: size, data: new Uint8ClampedArray(size * size * 4) };
   const bg = rgb(ICON_BG);
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) put(img, x, y, bg);
-  // Stars spread into the margin too, so a maskable icon has no bare ring.
-  for (const [x, y, color] of STARS) {
-    put(img, margin + x, margin + y, rgb(color));
-    if (margin > 0) put(img, (x * 5) % size, (y * 7) % margin, rgb(VOID.grid));
+  const disc = rgb(VOID.indigo);
+  const rim = rgb(VOID.grid);
+  const c = size / 2;
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const d = Math.hypot(x + 0.5 - c, y + 0.5 - c);
+      put(img, x, y, d > DISC_R ? bg : d > DISC_R - 1.5 ? rim : disc);
+    }
   }
-  blit(img, spritePixels('brick_face'), margin + 8, margin + 8, 2);
+  blit(img, spritePixels('brick_face'), margin + FACE_AT, margin + FACE_AT, FACE_SCALE);
   return img;
 }
 
