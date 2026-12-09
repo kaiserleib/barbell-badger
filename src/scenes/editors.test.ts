@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
+import { measure } from '../gfx/font';
 import { defaultCustom, LIFTS, type LogEntry } from '../lift';
 import { copyCustom, freeDayName, slotLabel } from './CustomScene';
-import { entryLines } from './EntryOverlay';
+import { entryLines, linesHeight, setText } from './EntryOverlay';
 import { entryLifts, entryVerdict } from './HistoryScene';
 import { pickerRows } from './LiftPickerOverlay';
 import { slotRule, stepSlot } from './SlotOverlay';
@@ -25,15 +26,39 @@ describe('history rows', () => {
     expect(entryVerdict(entry([5, 4, 5]))).toBe('missed');
     expect(entryVerdict(entry([5, -1, 5]))).toBe('partial');
   });
-  it('name the lifts, or count them when they do not fit', () => {
+  it('name the lifts, or as many as fit and a count of the rest', () => {
     expect(entryLifts(entry([5]))).toBe('SQUAT');
     expect(entryLifts(entry([5]), 3)).toBe('1 LIFTS');
+    const many: LogEntry = {
+      ...entry([5]),
+      lifts: ['squat', 'bench', 'row', 'ohp', 'deadlift', 'curl', 'pullup', 'leg_press'].map(
+        (lift) => ({ lift, sets: [] }),
+      ),
+    };
+    const line = entryLifts(many);
+    expect(line).toMatch(/^SQUAT, BENCH PRESS, .* \+\d$/);
+    expect(measure(line, 'small')).toBeLessThanOrEqual(200);
   });
   it('lay out sets and changes for the detail view', () => {
-    const lines = entryLines(entry([5, 5, 4]));
+    const lines = entryLines(entry([5, 5, 4, -1]));
     expect(lines[0]?.text).toBe('SQUAT');
-    expect(lines[1]?.pieces?.map((p) => p.text)).toEqual(['185×5', '185×5', '185×4']);
-    expect(lines.some((l) => l.text.includes('185→190'))).toBe(true);
+    expect(lines[1]?.pieces?.map((p) => p.text)).toEqual(['185×5', '185×5', '185×4', '185×-']);
+    const next = lines.findIndex((l) => l.text === 'NEXT TIME');
+    expect(lines[next + 1]).toMatchObject({ text: 'SQUAT', right: '185 → 190 LB' });
+    expect(linesHeight(lines)).toBe(lines.length * 10 + 6);
+  });
+  it('wrap long rows of sets to the panel', () => {
+    const lines = entryLines(entry(Array.from({ length: 10 }, () => 50)));
+    const rows = lines.filter((l) => l.pieces);
+    expect(rows.length).toBeGreaterThan(1);
+    for (const row of rows) {
+      const w = (row.pieces ?? []).reduce((a, p) => a + measure(p.text, 'small') + 5, -5);
+      expect(w).toBeLessThanOrEqual(204);
+    }
+    expect(rows.flatMap((r) => r.pieces ?? []).length).toBe(10);
+  });
+  it('read a bodyweight set as BW', () => {
+    expect(setText({ weight: 0, reps: 10, done: 12 })).toBe('BW×12');
   });
 });
 

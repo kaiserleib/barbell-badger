@@ -146,7 +146,7 @@ The buffer is 240 wide and 400–520 tall (`r.height`); every number below is bu
 - Header: the day's name; back arrow → `flow.home()` (the workout is kept). Elapsed time since `started` at the header's right, small font, dim.
 - The list scrolls between y 30 and the footer (height − 76). Each lift is a block:
   - Line 1 (12 px): the lift name (ITEM) on the left; on the right a weight button (item `w{i}`, 76×18): `weightWithUnit(heaviest set)` and "▶", opens `flow.weight({ lift: i })`.
-  - Line 2 (9 px): the scheme, small font, dim: "5×5", "3×8-12", "WEEK 3: 5/3/1+", "RAMP 5×5".
+  - Line 2 (9 px): the scheme, small font, dim: "5×5", "3×8-12", "WEEK 3: 5/3/1+", "WEEK 4: DELOAD", "RAMP 5×5", "5×10 AT 50%". Neither font has "@", so a percent scheme reads "AT" (T02). A ramp whose reps differ lists runs of equal reps: Madcow's medium day reads "RAMP 4×5, 1×3, 1×8".
   - The circles, items `s{i}_{j}`: diameter `d = min(30, floor((224 − 4(n − 1)) / n))`, 4 px apart, from x 8. When the lift's sets differ in weight, each circle has its weight under it in the small font.
   - Block height: 21 + d + (weights shown ? 10 : 0) + 10.
 - Circle states (colors in the art direction): **empty**: a 2 px ring with the target dim inside ("5", "12", "5+"); **made**: filled red with the reps in white; **short**: filled dark red with the reps in pink; focused: a 1 px white ring outside.
@@ -164,7 +164,7 @@ An overlay over the workout for `lift` (data `{ lift }`, index into `workout.lif
 - Title: the lift's name. Under it the basis: "WORK WEIGHT", "TOP SET" or "TRAINING MAX" (any bodyweight lift: "ADDED WEIGHT").
 - The value at `drawBigText` scale 3 with the unit beside it (scale 1). It starts at the track's stored weight.
 - Four buttons, 44×24, in a row: −big, −step, +step, +big (`minus10`, `minus`, `plus`, `plus10`); step = `stepFor(smallest)`, big = 10 lb or 5 kg. The value never goes under 0, or under the bar for a barbell lift.
-- Plates (barbell lifts only): for each distinct set weight of the lift as it would be prescribed from the edited value, one line "185: 45 25 10 2.5" (`platesPerSide`), up to 6, then "+{n} MORE"; a remainder plates can't make reads "+1.25 OFF" in pink. A weight under the bar reads "EMPTY BAR".
+- Plates (barbell lifts only), under a "PLATES PER SIDE" caption: for each distinct set weight of the lift as it would be prescribed from the edited value, lightest first, one line "185: 45 25" (`platesPerSide`: 185 lb on a 45 lb bar is 70 a side), up to 6, then "+{n} MORE"; three or more of one plate are counted ("495: 45×5"); a remainder plates can't make reads "+1.25 OFF" in pink (per side). A weight under the bar reads "EMPTY BAR".
 - TODAY ONLY (`today`): re-prescribes the workout's sets for every lift on the track from the value (`withTrackWeight` with a temporary state), without storing it. FROM NOW ON (`always`): `setTrackWeight(track, value)`, then re-prescribes the same way. CANCEL (`cancel`). Marks stay on their sets.
 
 ### Results (`ResultsScene`, T04)
@@ -180,16 +180,19 @@ Data: `Finished { entry, before, after, milestone, started }`.
 
 ### History (`HistoryScene`, `EntryOverlay`; written before the ticket process, reviewed in T09)
 
-Newest first, one row per workout with date, day, lifts and a made / short / skipped mark; tap opens the entry with every set and the weight changes, and DELETE (with a confirm) removes it from the log without undoing its weight changes.
+- `HistoryScene`: header "HISTORY", back → home. Newest first, rows 224×30, 4 px apart, from y 36, scrolling with `Scroller`: the date ("DEC 9", gold), the day's name (ITEM), and on the right a mark: "+" mint when every set was made, "×" pink when any came up short, "-" dim when sets were left empty (`setsOutcome`, as on results). Under them, small and dim, the lifts, as many as fit and a count of the rest ("SQUAT, BENCH PRESS +6"). With no workouts: "NO WORKOUTS YET." / "FINISH ONE AND IT" / "SHOWS UP HERE.". Only the rows in view are drawn (the log holds up to 2000).
+- `EntryOverlay` (data `{ at }`): a panel x 8, w 224, centred. The day's name (scale 2, or 1 when it won't fit), the date and time dim ("DEC 9 2026  18:05"), then the body: each lift's name (ITEM) and its sets in the small font, "185×5" (white when made, pink when short, "185×-" dim when empty; "BW" for 0), wrapped to the panel; then "NEXT TIME" (dim) and one line per change as on results ("SQUAT" left, "185 → 190 LB" right, mint up, pink down, dim same or "SKIPPED"). The body scrolls by drag, or up/down on a keyboard, when it doesn't fit. CLOSE and DELETE side by side under it; DELETE asks "DELETE?" / "THIS WORKOUT LEAVES THE LOG." / "WEIGHTS STAY WHERE THEY ARE." / DELETE / KEEP IT, then removes it from the log without undoing its weight changes.
 
 ### Program (`ProgramScene`, `StartWeightsScene`, T05)
 
 - `ProgramScene`: header "PROGRAM", back → home. A card per program in `BUILT_IN`, then CUSTOM: name (ITEM), blurb (two lines, dim), "{perWeek}× A WEEK" right-aligned, and "CURRENT" in gold on the current one. Cards 216×48, 6 px apart, from y 36, scrolling with `Scroller`. A built-in → `flow.startWeights({ program })`. CUSTOM → `flow.custom()`. Under the cards, when a program is current: CHANGE WEIGHTS (`weights`) → `flow.startWeights({ program: current })`.
-- `StartWeightsScene` (data `{ program }`): header "START WEIGHTS", back → `flow.programs()`. A two-line note under the header by basis: `work` "YOUR WORKING WEIGHT" / "FOR EACH LIFT."; `top` "YOUR HEAVIEST SET OF 5" / "FOR EACH LIFT."; `tm` "TRAINING MAX: ABOUT 90%" / "OF YOUR ONE-REP MAX.". One row per track, 26 px apart, scrolling: the lift name, then `−` (`m{k}`), the value, `+` (`p{k}`); the row itself (`r{k}`) is adjustable with left/right. Values start at the stored track states when this is the current program, otherwise the program's starts in the user's unit (`startStates(program, gear())`). A press steps 5 lb or 2.5 kg, never under 0 (or the bar for barbells). START (SAVE on the current program): `chooseProgram(id, weights)`, then `flow.home()`. With a workout in progress it asks first: "SWITCH?" / "THE WORKOUT IN PROGRESS" / "IS DROPPED. HISTORY STAYS." / SWITCH / CANCEL.
+- `StartWeightsScene` (data `{ program }`): header "START WEIGHTS", back → `flow.programs()`. A two-line note under the header by basis: `work` "YOUR WORKING WEIGHT" / "FOR EACH LIFT."; `top` "YOUR HEAVIEST SET OF 5" / "FOR EACH LIFT."; `tm` "TRAINING MAX: ABOUT 90%" / "OF YOUR ONE-REP MAX.". One row per track, 26 px apart, scrolling: the lift name, then `−` (`m{k}`), the value, `+` (`p{k}`); the row itself (`r{k}`) is adjustable with left/right. Values start at the stored track states when this is the current program, otherwise the program's starts in the user's unit (`startStates(program, gear())`). A press steps 5 lb or 2.5 kg, never under 0 (or the bar for barbells). START: `chooseProgram(id, weights)`, then `flow.home()`. With a workout in progress it asks first: "SWITCH?" / "THE WORKOUT IN PROGRESS" / "IS DROPPED. HISTORY STAYS." / SWITCH / CANCEL. SAVE on the current program (T05) changes only the weights that changed (`setTrackWeight`): the day rotation, fail counts, the 5/3/1 week and the workout in progress stay, that workout's sets on a changed track are prescribed again with their marks kept, and it never asks SWITCH?.
 
 ### Custom editor (`CustomScene`, `LiftPickerOverlay`, `SlotOverlay`; written before the ticket process, reviewed in T09)
 
-Workouts per week, days with their lifts, add and remove days and lifts, and per lift its sets, rep target or range, and increment. SAVE goes to start weights when custom is not yet the program, else home.
+- `CustomScene`: header "CUSTOM", back → the program list (with unsaved changes it asks "DISCARD?" / "YOUR CHANGES ARE NOT SAVED." / DISCARD / KEEP EDITING). It edits a copy; nothing is saved until SAVE. Rows 22 px tall, scrolling: WORKOUTS A WEEK (1–6, left/right or tap to step), then each day: its name in gold with "×" to remove it (when there is more than one day; asks "REMOVE DAY?"), a row per lift ("SQUAT" … "3×5") that opens the slot editor, and "+ ADD LIFT" (up to 8) that opens the lift picker; then "+ ADD DAY" (up to 7) and SAVE. SAVE with a day that has no lifts shows "EVERY DAY NEEDS A LIFT." for 2.5 s. SAVE goes to start weights when custom is not yet the program, else home; on the program being run it reads SAVED until something changes. Saving changes to the program being run drops its workout in progress (`updateCustom`), so it asks first: "SAVE?" / "THE WORKOUT IN PROGRESS" / "IS DROPPED. HISTORY STAYS." / SAVE / CANCEL.
+- `LiftPickerOverlay` (data `{ onPick }`): "PICK A LIFT", the library grouped BARBELL, DUMBBELL, BODYWEIGHT, MACHINE, CABLE, scrolling, and CANCEL. A tap picks and closes.
+- `SlotOverlay` (data `{ slot, onSave, onRemove }`): the lift's name and its scheme ("3×8-12"), then SETS (1–10), REPS MIN (1–50), REPS MAX (SAME, or up to 50, never under MIN) and INCREMENT (NONE, 1.25, 2.5, 5, 10, 20 lb; half in kg), each with − and + beside it and left/right on the row (a tap on the row only focuses it, as on start weights). Two dim lines say the rule: a fixed target adds weight every time all sets are made; a range adds reps until every set hits the top, then weight. SAVE, REMOVE (asks "REMOVE?"), CANCEL.
 
 ### Settings (`SettingsOverlay`, T06)
 
@@ -201,8 +204,8 @@ Rows 26 px apart in a panel; each change saves at once:
 | BAR | lb 45, 35, 33, 25, 15; kg 20, 15, 10 | `settings.bar` |
 | SMALLEST PLATE | lb 1.25, 2.5, 5; kg 0.5, 1.25, 2.5 | `settings.smallest` |
 | EASY REST | 30–300 s, 15 s steps, shown with `clock` | `restEasy` |
-| HARD REST | 30–600 s | `restHard` |
-| FAILED REST | 30–600 s | `restFail` |
+| HARD REST | 30–600 s, 15 s steps | `restHard` |
+| FAILED REST | 30–600 s, 15 s steps | `restFail` |
 | MUSIC | 5 pips (default 0) | `musicVolume` |
 | SFX | 5 pips | `sfxVolume` |
 | HAPTICS | ON / OFF | `haptics` |
@@ -241,7 +244,7 @@ No music by default (`musicVolume` 0; the scaffold's `theme` song stays). Sound 
 
 ## Dev moments
 
-`?save=` crafted saves *(built: `src/ui/debugSaves.ts`)*: `fresh` (a new user), `all` (5×5, 30 workouts every other day up to yesterday, streak 30), `late` (the same, last workout 9 days ago: Brick smug), `asleep` (20 days: Brick asleep), `lifting` (a workout in progress, two sets marked, rest clock at 0:40). Store screenshots: home on `all`, the workout on `lifting`, results after finishing it, history on `all`, home on `asleep`.
+`?save=` crafted saves *(built: `src/ui/debugSaves.ts`)*: `fresh` (a new user), `all` (5×5, 30 workouts every other day up to yesterday, streak 30), `late` (the same, last workout 9 days ago: Brick smug), `asleep` (20 days: Brick asleep), `lifting` (a workout in progress, two sets marked, rest clock at 0:40). Store screenshots: home on `all`, the workout on `lifting`, results after finishing it with every set marked, history on `all`, home on `asleep` (`tools/release/screenshots.mjs`).
 
 ## Balance
 

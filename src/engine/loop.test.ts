@@ -61,15 +61,4 @@ describe('Loop', () => {
     fire(60_000 + 1000 / 60);
     expect(updates.length - before).toBe(1);
   });
-
-  it('hitstop freezes updates but keeps rendering', () => {
-    const { loop, updates, alphas } = makeLoop();
-    loop.frame(0);
-    loop.hitstop(0.1);
-    for (let i = 1; i <= 6; i++) loop.frame((i * 1000) / 60);
-    expect(updates).toHaveLength(0);
-    expect(alphas).toHaveLength(7);
-    for (let i = 7; i <= 12; i++) loop.frame((i * 1000) / 60);
-    expect(updates.length).toBeGreaterThanOrEqual(5);
-  });
 });

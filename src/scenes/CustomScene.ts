@@ -235,16 +235,46 @@ export class CustomScene extends MenuScene {
     }
   }
 
+  private get isCurrent(): boolean {
+    return getSave().progress.program === CUSTOM_ID;
+  }
+
   private save(): void {
     if (this.copy.days.some((d) => d.slots.length === 0)) {
       this.noteT = 2.5;
       return;
     }
-    updateCustom(normalizeCustom(this.copy));
-    this.saved = JSON.stringify(this.copy);
+    const isCurrent = this.isCurrent;
+    const go = (): void => {
+      updateCustom(normalizeCustom(this.copy));
+      this.saved = JSON.stringify(this.copy);
+      this.leaving = true;
+      if (isCurrent) flow.home();
+      else flow.startWeights({ program: CUSTOM_ID });
+    };
+    // Saving the routine being run drops its workout in progress (updateCustom), so ask first,
+    // as switching programs does. Nothing changed: nothing is dropped.
+    const w = getSave().progress.workout;
+    if (isCurrent && this.dirty && w && w.program === CUSTOM_ID) {
+      this.later(() =>
+        flow.confirm({
+          title: 'SAVE?',
+          lines: ['THE WORKOUT IN PROGRESS', 'IS DROPPED. HISTORY STAYS.'],
+          yes: 'SAVE',
+          no: 'CANCEL',
+          danger: true,
+          onYes: go,
+        }),
+      );
+      return;
+    }
+    if (isCurrent && !this.dirty) {
+      this.leaving = true;
+      this.later(() => flow.home());
+      return;
+    }
     this.leaving = true;
-    const isCurrent = getSave().progress.program === CUSTOM_ID;
-    this.later(() => (isCurrent ? flow.home() : flow.startWeights({ program: CUSTOM_ID })));
+    this.later(go);
   }
 
   protected override back(): void {
@@ -302,7 +332,7 @@ export class CustomScene extends MenuScene {
           bare: true,
         });
       } else if (id === 'save') {
-        drawButton(r, it, this.dirty ? 'SAVE' : 'SAVED', o);
+        drawButton(r, it, this.dirty || !this.isCurrent ? 'SAVE' : 'SAVED', o);
       } else if (id.startsWith('s')) {
         const [di, si] = id.slice(1).split('_').map(Number);
         const slot = this.copy.days[di ?? -1]?.slots[si ?? -1];

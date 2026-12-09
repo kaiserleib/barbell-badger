@@ -24,7 +24,6 @@ export class Loop {
   ticks = 0;
   private acc = 0;
   private lastMs: number | null = null;
-  private hitstopT = 0;
   private handle: number | null = null;
   private running = false;
 
@@ -56,11 +55,6 @@ export class Loop {
     this.handle = this.scheduler.request(this.onFrame);
   }
 
-  /** Freezes sim updates for `seconds` of real time; rendering continues. */
-  hitstop(seconds: number): void {
-    this.hitstopT = Math.max(this.hitstopT, seconds);
-  }
-
   private readonly onFrame = (nowMs: number): void => {
     if (!this.running) return;
     this.frame(nowMs);
@@ -72,12 +66,6 @@ export class Loop {
     let elapsed = this.lastMs === null ? 0 : (nowMs - this.lastMs) / 1000;
     this.lastMs = nowMs;
     if (elapsed < 0) elapsed = 0;
-
-    if (this.hitstopT > 0) {
-      const frozen = Math.min(this.hitstopT, elapsed);
-      this.hitstopT -= frozen;
-      elapsed -= frozen;
-    }
 
     this.acc += elapsed;
     let steps = 0;

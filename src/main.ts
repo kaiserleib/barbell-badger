@@ -6,7 +6,7 @@ import { Loop } from './engine/loop';
 import { SceneManager } from './engine/scene';
 import { CanvasRenderer } from './gfx/canvasRenderer';
 import { attachInput, input } from './input';
-import { flushSave, getSettings, onSaveChange } from './meta';
+import { attendanceNow, flushSave, getSettings, onSaveChange } from './meta';
 import { platform, requestPersistentStorage } from './platform';
 import { registerServiceWorker, selectPlatform } from './platform/select';
 import { flow, initFlow } from './scenes/flow';
@@ -63,6 +63,8 @@ if (import.meta.env.DEV) {
       }));
     },
     flow,
+    /** The live streak, as home shows it (e2e checks a session lands on it). */
+    streak: (): number => attendanceNow().streak,
   };
 }
 

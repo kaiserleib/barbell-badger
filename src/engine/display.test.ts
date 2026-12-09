@@ -5,7 +5,6 @@ describe('computeLayout', () => {
   it('desktop landscape: 400 tall, fractional fill of the height, centered', () => {
     const l = computeLayout(1920, 1080, 1);
     expect(l.logicalH).toBe(400);
-    expect(l.playfieldOffsetY).toBe(0);
     expect(l.integerScale).toBe(false);
     expect(l.scale).toBeCloseTo(2.7);
     expect([l.destX, l.destY, l.destW, l.destH]).toEqual([636, 0, 648, 1080]);
@@ -16,14 +15,12 @@ describe('computeLayout', () => {
     expect(l.integerScale).toBe(true);
     expect(l.scale).toBe(4);
     expect(l.logicalH).toBe(440);
-    expect(l.playfieldOffsetY).toBe(20);
     expect([l.destW, l.destH, l.canvasW, l.canvasH]).toEqual([960, 1760, 960, 1760]);
   });
 
   it('pins the logical height with forceLogicalH (dev ?h=), clamped', () => {
     const l = computeLayout(1920, 1080, 1, undefined, 520);
     expect(l.logicalH).toBe(520);
-    expect(l.playfieldOffsetY).toBe(60);
     expect(l.destH).toBeLessThanOrEqual(1080);
     expect(computeLayout(500, 1000, 1, undefined, 440).logicalH).toBe(440);
     expect(computeLayout(500, 1000, 1, undefined, 900).logicalH).toBe(MAX_LOGICAL_H);
@@ -34,18 +31,16 @@ describe('computeLayout', () => {
     expect(computeLayout(390, 844, 3, insets).insets).toEqual(insets);
   });
 
-  it('gives the vertical room an integer scale leaves to the HUD bands', () => {
+  it('gives the vertical room an integer scale leaves to the buffer', () => {
     const l = computeLayout(500, 1000, 1);
     expect(l.scale).toBe(2);
     expect(l.logicalH).toBe(500);
-    expect(l.playfieldOffsetY).toBe(50);
     expect(l.destH).toBe(1000);
   });
 
-  it('tall phone with notch insets: HUD bands, fractional scale, inside the safe area', () => {
+  it('tall phone with notch insets: taller buffer, fractional scale, inside the safe area', () => {
     const l = computeLayout(390, 844, 3, { top: 47, right: 0, bottom: 34, left: 0 });
     expect(l.logicalH).toBe(470);
-    expect(l.playfieldOffsetY).toBe(35);
     expect(l.integerScale).toBe(false);
     expect(l.destY).toBeGreaterThanOrEqual(47 * 3);
     expect(l.destY + l.destH).toBeLessThanOrEqual((844 - 34) * 3);
@@ -66,8 +61,6 @@ describe('computeLayout', () => {
           const l = computeLayout(w, h, dpr);
           expect(l.logicalH).toBeGreaterThanOrEqual(PLAYFIELD_H);
           expect(l.logicalH).toBeLessThanOrEqual(MAX_LOGICAL_H);
-          expect(l.playfieldOffsetY).toBeGreaterThanOrEqual(0);
-          expect(l.playfieldOffsetY * 2).toBeLessThanOrEqual(l.logicalH - PLAYFIELD_H);
           expect(l.destX).toBeGreaterThanOrEqual(0);
           expect(l.destY).toBeGreaterThanOrEqual(0);
           expect(l.destX + l.destW).toBeLessThanOrEqual(l.canvasW + 1);

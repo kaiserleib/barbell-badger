@@ -24,8 +24,6 @@ export interface Layout {
   /** Logical buffer size. Width is always 240; height is 400..520. */
   logicalW: number;
   logicalH: number;
-  /** Height of the top HUD band; the playfield starts here in the logical buffer. */
-  playfieldOffsetY: number;
   /** Device px per logical px. */
   scale: number;
   integerScale: boolean;
@@ -64,7 +62,7 @@ export function computeLayout(
   const k = Math.floor(fit);
   const integerScale = k >= 1 && k / fit >= INTEGER_SCALE_MIN_FILL;
   const scale = integerScale ? k : fit;
-  // A smaller integer scale leaves vertical room; give it to the HUD bands.
+  // A smaller integer scale leaves vertical room; give it to the buffer's height.
   if (integerScale && !forced) logicalH = clamp(Math.floor(availH / k), logicalH, MAX_LOGICAL_H);
 
   const destW = Math.round(LOGICAL_W * scale);
@@ -75,7 +73,6 @@ export function computeLayout(
     dpr,
     logicalW: LOGICAL_W,
     logicalH,
-    playfieldOffsetY: Math.floor((logicalH - PLAYFIELD_H) / 2),
     scale,
     integerScale,
     destX: Math.round(availX + (availW - destW) / 2),
@@ -92,8 +89,8 @@ export interface Point {
 }
 
 /**
- * CSS px relative to the display canvas -> logical buffer px (not playfield:
- * subtract `playfieldOffsetY` for that). Writes into `out` to avoid allocating.
+ * CSS px relative to the display canvas -> logical buffer px. Writes into `out` to avoid
+ * allocating.
  */
 export function cssToLogical(
   layout: Layout,

@@ -59,10 +59,9 @@ export interface HomeInput {
   now: number;
 }
 
-/** `summarize` with "BW" where the weight would read 0 (a bodyweight lift with nothing added). */
+/** A lift's line on the panel: `summarize`, which already reads "BW" for a weight of 0. */
 export function liftSummary(sets: readonly WorkSet[]): string {
-  const s = summarize(sets);
-  return s.endsWith(' 0') ? `${s.slice(0, -2)} BW` : s;
+  return summarize(sets);
 }
 
 /** Lines past the fifth fold into "+{n} MORE" once there are more than HOME_MAX_LINES. */

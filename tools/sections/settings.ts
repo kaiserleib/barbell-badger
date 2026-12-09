@@ -58,7 +58,13 @@ registerGallerySection('Settings', (root, g) => {
     return { scene, ...v };
   });
 
+  // The save API is app-wide and other sections swap theirs in, so put this one back first.
+  let current = getSave();
   g.animate((dt) => {
+    if (getSave() !== current) {
+      useMemorySave(lb);
+      current = getSave();
+    }
     for (const v of live) {
       v.scene.update(Math.min(dt, 0.05));
       v.draw();

@@ -42,7 +42,7 @@ The scaffold's kit (`src/gfx/palette.ts`) stays. This app's roles:
 | `brick_smug` | 36×36 | 1 | arms crossed, half-lidded; unimpressed |
 | `brick_sleep` | 36×36 | 2 | sitting, eyes shut, Zs |
 | `brick_face` | 24×24 | 1 | the head alone, for the app icon |
-| `icon_life`, `icon_pause`, `ui_cursor` | 7×7 | 1 | scaffold |
+| `ui_cursor` | 7×7 | 1 | scaffold (`src/gfx/ui.ts`) |
 
 Set circles are drawn with primitives, not sprites, because their size depends on the set count.
 

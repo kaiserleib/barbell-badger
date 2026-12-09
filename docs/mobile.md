@@ -14,7 +14,7 @@ The same `dist/` runs in three places: a browser tab, an installed PWA, and the 
 npm run dev            # vite --host: prints a http://192.168.x.y:5173 "Network" URL
 ```
 
-1. Open the Network URL on the phone (same Wi-Fi). All dev flags work: `?mute`, `?debug`, `?god`, `?t=90`, `?sandbox`.
+1. Open the Network URL on the phone (same Wi-Fi). All dev flags work: `?mute`, `?save=fresh|all|late|asleep|lifting`, `?h=400`.
 2. Debugging:
    - **iOS:** Settings → Safari → Advanced → Web Inspector, then on the Mac use Safari → Develop → *your iPhone*.
    - **Android:** enable USB debugging and open `chrome://inspect` on the desktop. This also gives you DevTools' Performance panel *on the real device*.
@@ -85,10 +85,10 @@ npx cap open ios | android              # open Xcode / Android Studio
 |---|---|
 | Storage | `@capacitor/preferences` (UserDefaults / SharedPreferences), because iOS can evict WKWebView localStorage. On first native launch, every `barbell-badger.*` localStorage key is copied in once. Values already in Preferences win, and the marker key `barbell-badger.migratedFromLocalStorage` records that it ran. |
 | Haptics | `@capacitor/haptics` `impact({style: LIGHT/MEDIUM/HEAVY})`, rejections swallowed. Callers still check `settings.haptics`. |
-| Lifecycle | `App` `pause`/`resume`. `pause` opens the pause menu in a run (`main.ts` → `GameScene.pauseNow`), pauses the loop, and flushes the save. `resume` resumes the loop without catch-up, and the pause menu stays up. |
+| Lifecycle | `App` `pause`/`resume`. `pause` pauses the loop and flushes the save (the workout in progress is written at once). `resume` resumes the loop without catch-up; the rest clock reads `Date.now()`, so it has kept counting. |
 | Orientation | `@capacitor/screen-orientation` `lock({orientation:'portrait'})`, with the native manifests as the real guarantee. |
 | System bars | `SystemBars` (core in Capacitor 8) hidden at launch by config and again on every resume. |
-| Android back | `App` `backButton` is mapped to a synthetic Esc: it pauses in a run and goes back in menus, instead of closing the app. |
+| Android back | `App` `backButton` is mapped to a synthetic Esc: it closes an overlay or does what the screen's back arrow does, instead of closing the app. On home it does nothing. |
 | Store | `@capgo/native-purchases` behind `Platform.store` (`src/platform/capacitor/store.ts`): products, purchase, restore. Null on the web; `src/platform/web/devStore.ts` is a fake for dev. Nothing in the scaffold calls it yet (see "In-app purchases"). |
 
 ### Toolchain
@@ -104,24 +104,24 @@ Record what was actually built and run, and on what, in this file as you go: "bu
 Fill in per game. Mark what was checked on a real device, what only in an emulator, and what not at all.
 
 - ☐ No scroll/zoom/selection (`touch-action:none` on the canvas; `overscroll-behavior:none` and `user-select:none` on the body).
-- ☐ Stick near the edges: the base is clamped 16 CSS px in (`STICK_EDGE_INSET_CSS`), clear of Android's back-swipe zone.
+- ☐ Scrolling lists (workout, history, program list, custom editor, lift picker) drag smoothly, and a drag never taps the row it started on.
 - ☐ Auto-pause on app switch; no catch-up burst on return.
-- ☐ Notch / Dynamic Island / home indicator: HUD and stick clear of them.
+- ☐ Notch / Dynamic Island / home indicator: the header's back arrow and the bottom row (HISTORY, PROGRAM, SETTINGS; FINISH; HOME) clear of them.
 - ☐ Audio unlocks on the first tap (iOS silent switch: Web Audio follows the ringer).
 - ☐ Save survives an app kill.
-- ☐ 10-minute battery/thermal session (`?debug` FPS after 10 min).
+- ☐ A 60-minute workout with the screen on between sets: battery and heat stay reasonable, the rest clock stays right.
 - ☐ PWA install and offline launch on iOS Safari and Android Chrome.
 - ☐ iPad: rotates, letterboxes, tap targets still ≥ 44 pt.
 
 ## Performance
 
-Budget: 60 fps on a 2021 mid-range Android phone. Measure with `?debug` (overlay) or `?perf` (`window.__perf()` only, see `docs/tech-stack.md` → "Dev hooks"). To add an automated check, port `../captain-blastroid/e2e/perf.spec.ts`: it launches the heaviest moments with `?t=…&god&perf&mute`, applies Chromium's CPU throttle (4× is DevTools' "mid-tier mobile") and asserts on `window.__perf().run`.
+Budget: 60 fps on a 2021 mid-range Android phone. The heaviest screens are the workout list while it scrolls and home with Brick typing. T07 removed the scaffold's `?debug` overlay and `?perf` hook; to measure, use the browser's Performance panel on the device (`chrome://inspect` on Android, Safari's Web Inspector on iOS).
 
-| Scenario | Entities | Sim avg / max | Render avg / max | FPS |
-|---|---|---|---|---|
-| *(fill in: the heaviest moments, on what hardware, at what throttle)* | | | | |
+| Scenario | Update avg / max | Render avg / max | FPS |
+|---|---|---|---|
+| *(fill in: the heaviest screens, on what hardware, at what throttle)* | | | |
 
-If frame time exceeds 16 ms on a device, in order: cap the particle budget, cache static HUD drawing to an offscreen canvas, and only then consider a WebGL `Renderer` behind `gfx/renderer.ts`.
+If frame time exceeds 16 ms on a device, in order: cache each screen's static drawing (header, panels, text that doesn't change) to an offscreen canvas, and only then consider a WebGL `Renderer` behind `gfx/renderer.ts`.
 
 ## Store release
 
@@ -136,7 +136,7 @@ Publisher: 302 Comedy LLC (Apple team id in `.env.local`, never in a tracked fil
 
 **Listing**
 - Copy, category, rating answers and review notes: `store/listing.md`. `node tools/release/asc-listing.mjs` pushes them to App Store Connect (safe to re-run; submits nothing).
-- Screenshots: `npx vite --port 5141`, then `node tools/release/screenshots.mjs` writes `store/screenshots/{ios,ipad,android}` (gitignored). Edit its `SHOTS` list: each is a URL using the "jump to moment" flags, flown by the sim bot. `node tools/release/asc-screenshot-set.mjs ios APP_IPHONE_67` (and `ipad APP_IPAD_PRO_3GEN_129`) uploads a set; `asc-screenshot.mjs <file>` replaces one.
+- Screenshots: `npx vite --port 5141`, then `node tools/release/screenshots.mjs` writes `store/screenshots/{ios,ipad,android}` (gitignored). Its `SHOTS` list holds the five shots in `docs/design.md` → "Dev moments": each opens a crafted save (`?save=`) and, where needed, taps through `window.__scene` to the screen. `node tools/release/asc-screenshot-set.mjs ios APP_IPHONE_67` (and `ipad APP_IPAD_PRO_3GEN_129`) uploads a set; `asc-screenshot.mjs <file>` replaces one.
 - Play feature graphic (1024×500): `node tools/release/feature-graphic.mjs`.
 - Privacy policy: `public/privacy.html`, served at `privacy.html` on GitHub Pages and linked from Settings in the app (App Review requires the in-app link).
 
@@ -144,7 +144,6 @@ Publisher: 302 Comedy LLC (Apple team id in `.env.local`, never in a tracked fil
 - App Store Connect: New App with the bundle id, App Privacy as in `store/listing.md`, age rating, upload, TestFlight, submit. Answer the review notes' questions up front (purpose, access, purchases, external services): it avoids a 2.1 information request.
 - Play Console: create the app, Data safety, content rating, target audience, upload the `.aab` to internal testing, then promote.
 
-**Ad creative:** `tools/ads/` (see `docs/tech-stack.md` → "Tools"). `capture.mjs` films clips frame-exactly from the dev server, `edit.mjs` cuts them to the music bed's beat in 9:16, 1:1 and 16:9, `stills.mjs` makes image ads. Output goes to `store/ads/` (gitignored).
 
 ## In-app purchases
 
@@ -164,6 +163,6 @@ For a paid product: create a non-consumable with its `productId` on both stores,
 
 ## Known issues / follow-ups
 - **iOS PWA:** Safari has no Screen Orientation lock, so landscape shows the letterboxed game; no `navigator.vibrate`, so haptics need the native app.
-- **Android Back on the title screen does nothing** (Esc has no title action). Consider `App.exitApp()` there.
+- **Android Back on the home screen does nothing** (Esc has no action there, by design). Consider `App.exitApp()` there.
 - **`@types/node`** used by `tools/pwa/*.ts` and `vite.config.ts` is a transitive dev dependency (via `@capacitor/cli`). Add it explicitly if that ever changes.
 - **The native `public/` folders** are gitignored build output. Always `npx cap sync` after `npm run build`.
