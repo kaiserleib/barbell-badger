@@ -1,11 +1,34 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ScenePointer } from '../engine/scene';
+import { restFor } from '../lift';
+import {
+  DEFAULT_SETTINGS,
+  getSave,
+  getSettings,
+  normalizeSettings,
+  resetSaveForTests,
+  setUnit,
+  updateSettings,
+  useMemorySave,
+} from '../meta';
 import { debugSave } from './debugSaves';
 import { wasdNav } from './keys';
 import { logoLines } from './logo';
 import { hitTest, Menu, navTarget, type MenuItem } from './menu';
 import { countUp, formatScore } from './results';
-import { pipCount, pipTotal, SLIDERS, snapSetting, stepSetting } from './settings';
+import {
+  BAR_OPTIONS,
+  eraseProgress,
+  gymStep,
+  pipCount,
+  pipTotal,
+  PLATE_OPTIONS,
+  RESTS,
+  SLIDERS,
+  snapSetting,
+  stepCycle,
+  stepSetting,
+} from './settings';
 
 const item = (id: string, x: number, y: number, w = 100, h = 20): MenuItem => ({ id, x, y, w, h });
 const list = [item('a', 20, 10), item('b', 20, 40), item('c', 20, 70)];
@@ -198,6 +221,132 @@ describe('settings', () => {
     expect(pipCount(music, 0.05)).toBe(1);
     expect(pipCount(music, 0.6)).toBe(3);
     expect(pipCount(music, 1)).toBe(5);
+  });
+
+  it('has no stick slider', () => {
+    expect(SLIDERS.map((d) => d.key)).toEqual(['musicVolume', 'sfxVolume']);
+    expect(SLIDERS.some((d) => (d.key as string) === 'stickOpacity')).toBe(false);
+  });
+});
+
+describe('settings for the gym', () => {
+  afterEach(() => resetSaveForTests());
+
+  const lb = { ...DEFAULT_SETTINGS };
+  const kg = { ...DEFAULT_SETTINGS, unit: 'kg' as const, bar: 20, smallest: 1.25 };
+
+  it("offers the design table's bars and plates per unit", () => {
+    expect([...BAR_OPTIONS.lb].sort((a, b) => b - a)).toEqual([45, 35, 33, 25, 15]);
+    expect([...BAR_OPTIONS.kg].sort((a, b) => b - a)).toEqual([20, 15, 10]);
+    expect(PLATE_OPTIONS.lb).toEqual([1.25, 2.5, 5]);
+    expect(PLATE_OPTIONS.kg).toEqual([0.5, 1.25, 2.5]);
+    // Every option survives the save's normalizer, and each unit's default is on offer.
+    for (const u of ['lb', 'kg'] as const) {
+      for (const bar of BAR_OPTIONS[u]) expect(normalizeSettings({ unit: u, bar }).bar).toBe(bar);
+      for (const smallest of PLATE_OPTIONS[u])
+        expect(normalizeSettings({ unit: u, smallest }).smallest).toBe(smallest);
+    }
+    expect(BAR_OPTIONS.lb).toContain(lb.bar);
+    expect(PLATE_OPTIONS.lb).toContain(lb.smallest);
+    expect(BAR_OPTIONS.kg).toContain(20);
+    expect(PLATE_OPTIONS.kg).toContain(1.25);
+  });
+
+  it('cycles a list and wraps at both ends', () => {
+    const l = [1, 2, 3];
+    expect(stepCycle(l, 2, 1)).toBe(3);
+    expect(stepCycle(l, 3, 1)).toBe(1);
+    expect(stepCycle(l, 1, -1)).toBe(3);
+    expect(stepCycle(l, 2, -1)).toBe(1);
+  });
+
+  it('moves a value missing from the list to its neighbour in that direction', () => {
+    expect(stepCycle(BAR_OPTIONS.lb, 40, 1)).toBe(45);
+    expect(stepCycle(BAR_OPTIONS.lb, 40, -1)).toBe(35);
+    expect(stepCycle(BAR_OPTIONS.lb, 50, 1)).toBe(15);
+    expect(stepCycle(BAR_OPTIONS.lb, 10, -1)).toBe(45);
+  });
+
+  it('steps the bar and plate through the current unit only', () => {
+    expect(gymStep('bar', lb, 1)).toEqual({ bar: 15 });
+    expect(gymStep('bar', lb, -1)).toEqual({ bar: 35 });
+    expect(gymStep('bar', kg, 1)).toEqual({ bar: 10 });
+    expect(gymStep('bar', kg, -1)).toEqual({ bar: 15 });
+    expect(gymStep('smallest', lb, 1)).toEqual({ smallest: 5 });
+    expect(gymStep('smallest', kg, -1)).toEqual({ smallest: 0.5 });
+    expect(gymStep('smallest', { ...kg, smallest: 2.5 }, 1)).toEqual({ smallest: 0.5 });
+    expect(gymStep('privacy', lb, 1)).toBeNull();
+  });
+
+  it('steps rest times by 15 s and stops at their bounds', () => {
+    expect(RESTS.map((r) => [r.key, r.min, r.max, r.step])).toEqual([
+      ['restEasy', 30, 300, 15],
+      ['restHard', 30, 600, 15],
+      ['restFail', 30, 600, 15],
+    ]);
+    expect(gymStep('restEasy', lb, 1)).toEqual({ restEasy: 105 });
+    expect(gymStep('restEasy', lb, -1)).toEqual({ restEasy: 75 });
+    expect(gymStep('restEasy', { ...lb, restEasy: 300 }, 1)).toBeNull();
+    expect(gymStep('restEasy', { ...lb, restEasy: 30 }, -1)).toBeNull();
+    expect(gymStep('restHard', { ...lb, restHard: 600 }, 1)).toBeNull();
+    expect(gymStep('restFail', { ...lb, restFail: 30 }, -1)).toBeNull();
+    // Off the grid (an older save): to the next line in that direction, not past it.
+    expect(gymStep('restHard', { ...lb, restHard: 100 }, 1)).toEqual({ restHard: 105 });
+    expect(gymStep('restHard', { ...lb, restHard: 100 }, -1)).toEqual({ restHard: 90 });
+    // Past the row's top (the save allows up to 900 s): down goes to the top.
+    expect(gymStep('restFail', { ...lb, restFail: 900 }, -1)).toEqual({ restFail: 600 });
+    // Every value the rows can reach is kept by the save's normalizer.
+    for (const r of RESTS) {
+      expect(normalizeSettings({ [r.key]: r.min })[r.key]).toBe(r.min);
+      expect(normalizeSettings({ [r.key]: r.max })[r.key]).toBe(r.max);
+    }
+  });
+
+  it("feeds a changed rest time to the next set's clock", () => {
+    useMemorySave();
+    const patch = gymStep('restEasy', getSettings(), 1);
+    updateSettings(patch ?? {});
+    const s = getSettings();
+    const rest = { easy: s.restEasy, hard: s.restHard, fail: s.restFail };
+    expect(restFor({ weight: 135, reps: 5, done: 5 }, rest)).toBe(105);
+    expect(restFor({ weight: 135, reps: 5, done: 4 }, rest)).toBe(300);
+  });
+
+  it('switching to KG converts the stored weights and the workout in progress', () => {
+    const save = debugSave('lifting');
+    useMemorySave(save);
+    const squat = getSave().progress.tracks.squat?.weight ?? 0;
+    const set = getSave().progress.workout?.lifts[0]?.sets[0];
+    expect(set).toBeDefined();
+    setUnit('kg');
+    const s = getSettings();
+    expect(s.unit).toBe('kg');
+    expect(s.bar).toBe(20);
+    expect(s.smallest).toBe(1.25);
+    const kgSquat = getSave().progress.tracks.squat?.weight ?? 0;
+    expect(Math.abs(kgSquat - squat / 2.2046)).toBeLessThanOrEqual(1.25);
+    const kgSet = getSave().progress.workout?.lifts[0]?.sets[0];
+    expect(kgSet?.done).toBe(set?.done);
+    expect(Math.abs((kgSet?.weight ?? 0) - (set?.weight ?? 0) / 2.2046)).toBeLessThanOrEqual(1.25);
+    // The rows now step through kilogram values.
+    expect(gymStep('bar', s, -1)).toEqual({ bar: 15 });
+  });
+
+  it('RESET erases the log and keeps the settings', async () => {
+    useMemorySave(debugSave('all'));
+    setUnit('kg');
+    updateSettings({ restEasy: 120, musicVolume: 0.4 });
+    const before = { ...getSettings() };
+    expect(getSave().progress.history.length).toBeGreaterThan(0);
+    await eraseProgress();
+    const after = getSave();
+    expect(after.progress.history).toEqual([]);
+    expect(after.progress.program).toBe('');
+    expect(after.progress.tracks).toEqual({});
+    expect(after.progress.workout).toBeNull();
+    expect(after.stats.workouts).toBe(0);
+    expect(after.settings).toEqual(before);
+    expect(after.settings.unit).toBe('kg');
   });
 });
 
