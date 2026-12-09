@@ -4,6 +4,7 @@ import { fmtWeight, incIn, liftName, type CustomSlot } from '../lift';
 import { getSettings } from '../meta';
 import {
   BANDS_CYAN,
+  bigTextWidth,
   dim,
   DIM,
   drawBigText,
@@ -129,13 +130,9 @@ export class SlotOverlay extends MenuScene {
       this.step(id.slice(1) as Field, id.startsWith('+') ? 1 : -1);
       return;
     }
-    if ((FIELDS as readonly string[]).includes(id)) {
-      // A tap on the row itself steps it up.
-      const f = id as Field;
-      const up = stepSlot(this.slot, f, 1);
-      if (JSON.stringify(up) !== JSON.stringify(this.slot)) this.step(f, 1);
-      return;
-    }
+    // A tap on the row only focuses it (left/right then step it), as on start weights: the
+    // − and + buttons beside it do the stepping, so a stray tap never changes a number.
+    if ((FIELDS as readonly string[]).includes(id)) return;
     const data = this.data;
     if (id === 'cancel') {
       this.back();
@@ -189,7 +186,8 @@ export class SlotOverlay extends MenuScene {
     const w = r.width;
     drawPanel(r, 8, this.boxY, w - 16, this.boxH, VIOLET);
     const name = liftName(this.slot.lift);
-    drawBigText(r, name, w / 2, this.boxY + 9, name.length > 10 ? 1 : 2, BANDS_CYAN);
+    const scale = bigTextWidth(name, 2) <= w - 32 ? 2 : 1;
+    drawBigText(r, name, w / 2, this.boxY + (scale === 2 ? 6 : 9), scale, BANDS_CYAN);
     const s = this.slot;
     const reps = s.max > s.min ? `${s.min}-${s.max}` : String(s.min);
     r.text(`${s.sets}×${reps}`, w / 2, this.boxY + 22, {

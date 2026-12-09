@@ -1,84 +1,111 @@
 import { expect, test } from '@playwright/test';
 import {
   collectErrors,
+  findItem,
   Finger,
-  pausePoint,
-  probe,
+  items,
+  streak,
+  tapInWorkout,
   tapItem,
-  thumbPoint,
   waitForScene,
-  type WorldProbe,
 } from './helpers';
 
-// Title → PLAY → a few seconds on the floating stick → pause and resume → the run
-// ends → results, all by touch. `?mute` keeps it silent, `?save=fresh` keeps it off
-// the stored save, `?seed=` makes every run the same game.
-// PLACEHOLDER expectations: the e2e ticket rewrites the middle for the real game.
-const URL = '/?mute&save=fresh&seed=e2e';
+// A session by touch, through `window.__scene` only. `?mute` keeps it silent and `?save=`
+// boots a throwaway in-memory save, so the stored one is never touched. The same paths run
+// headless in src/scenes/session.test.ts, which also checks that every screen fits.
 
-test('boots to the title without errors', async ({ page }) => {
+test('boots to home without errors', async ({ page }) => {
   const errors = collectErrors(page);
   await page.goto('/?mute');
-  await waitForScene(page, 'TitleScene');
+  await waitForScene(page, 'HomeScene');
+  await page.waitForTimeout(500);
   expect(errors).toEqual([]);
 });
 
-test('title to play: stick, pause and resume', async ({ page }) => {
-  const errors = collectErrors(page);
-  await page.goto(URL);
-  await tapItem(page, 'TitleScene', 'play');
-  await waitForScene(page, 'GameScene');
+for (const h of [400, 520]) {
+  test(`fresh install to a logged workout at h ${h}: pick 5×5, mark every set, finish`, async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await page.goto(`/?mute&save=fresh&h=${h}`);
+    await waitForScene(page, 'HomeScene');
 
-  const start = (await probe(page)) as WorldProbe;
-  expect(start.phase).toBe('play');
-  expect(start.lives).toBe(3);
+    // No program yet: START reads PICK A PROGRAM.
+    await tapItem(page, 'HomeScene', 'start');
+    await waitForScene(page, 'ProgramScene');
+    await tapItem(page, 'ProgramScene', 'p:5x5');
+    await waitForScene(page, 'StartWeightsScene');
+    await tapItem(page, 'StartWeightsScene', 'start');
+    await waitForScene(page, 'HomeScene');
+    await tapItem(page, 'HomeScene', 'start');
+    await waitForScene(page, 'WorkoutScene');
 
-  // Left, then right, on the floating stick.
-  const finger = await Finger.on(page);
-  await finger.down(await thumbPoint(page));
-  let minX = Infinity;
-  let maxX = -Infinity;
-  for (let i = 0; i < 30; i++) {
-    await finger.offset(i < 15 ? -60 : 60, 0);
-    await page.waitForTimeout(100);
-    const w = (await probe(page)) as WorldProbe;
-    minX = Math.min(minX, w.playerX);
-    maxX = Math.max(maxX, w.playerX);
-  }
-  await finger.up();
-  expect(maxX - minX, 'player travel').toBeGreaterThan(60);
-  expect(((await probe(page)) as WorldProbe).fallers, 'things are falling').toBeGreaterThan(0);
+    // Workout A: squat, bench and row, 5 sets each. One tap per circle marks it made.
+    await findItem(page, 'WorkoutScene', 's0_0');
+    const circles = (await items(page, 'WorkoutScene'))
+      .map((i) => i.id)
+      .filter((id) => /^s\d+_\d+$/.test(id));
+    expect(circles).toHaveLength(15);
+    const finger = await Finger.on(page);
+    for (const id of circles) await tapInWorkout(page, finger, id);
 
-  // Pause from the HUD button: the sim stops. Resume: it runs again.
-  const pause = await pausePoint(page);
-  await page.touchscreen.tap(pause.x, pause.y);
-  await waitForScene(page, 'PauseOverlay');
-  const frozen = (await probe(page)) as WorldProbe;
-  await page.waitForTimeout(400);
-  expect(((await probe(page)) as WorldProbe).tick).toBe(frozen.tick);
-  await tapItem(page, 'PauseOverlay', 'resume');
-  await waitForScene(page, 'GameScene');
-  await expect
-    .poll(async () => ((await probe(page)) as WorldProbe).tick, { timeout: 5000 })
-    .toBeGreaterThan(frozen.tick + 10);
+    // Every set marked: FINISH asks nothing.
+    await tapItem(page, 'WorkoutScene', 'finish');
+    await waitForScene(page, 'ResultsScene');
+    await page.waitForTimeout(1500);
+    await tapItem(page, 'ResultsScene', 'home');
+    await waitForScene(page, 'HomeScene');
+    expect(await streak(page)).toBe(1);
 
-  expect(errors).toEqual([]);
-});
+    await tapItem(page, 'HomeScene', 'history');
+    await waitForScene(page, 'HistoryScene');
+    const rows = (await items(page, 'HistoryScene')).filter((i) => i.id.startsWith('e'));
+    expect(rows).toHaveLength(1);
+    await tapItem(page, 'HistoryScene', rows[0]?.id ?? '');
+    await waitForScene(page, 'EntryOverlay');
+    await tapItem(page, 'EntryOverlay', 'close');
+    await waitForScene(page, 'HistoryScene');
+    await tapItem(page, 'HistoryScene', 'back');
+    await waitForScene(page, 'HomeScene');
 
-test('?t= jumps into the run; losing every life shows results, and RETRY starts over', async ({
+    expect(errors).toEqual([]);
+  });
+}
+
+test('resume a workout in progress and finish it with sets empty: the question appears', async ({
   page,
 }) => {
   const errors = collectErrors(page);
-  // Two minutes in, the sky is full: an idle player is out of lives within half a minute.
-  await page.goto(`${URL}&t=120`);
-  await waitForScene(page, 'GameScene');
-  expect(((await probe(page)) as WorldProbe).time).toBeGreaterThanOrEqual(120);
-  await waitForScene(page, 'ResultsOverlay', 45_000);
-  expect(((await probe(page)) as WorldProbe).lives).toBe(0);
-  await tapItem(page, 'ResultsOverlay', 'retry');
-  await waitForScene(page, 'GameScene');
-  const again = (await probe(page)) as WorldProbe;
-  expect(again.lives).toBe(3);
-  expect(again.time).toBeLessThan(10);
+  await page.goto('/?mute&save=lifting');
+  await waitForScene(page, 'HomeScene');
+
+  // `lifting` has 30 workouts logged and one in progress with two sets marked.
+  await tapItem(page, 'HomeScene', 'history');
+  await waitForScene(page, 'HistoryScene');
+  const before = (await items(page, 'HistoryScene')).filter((i) => i.id.startsWith('e'));
+  expect(before).toHaveLength(30);
+  await tapItem(page, 'HistoryScene', 'back');
+  await waitForScene(page, 'HomeScene');
+
+  // START reads RESUME and opens the same workout.
+  await tapItem(page, 'HomeScene', 'start');
+  await waitForScene(page, 'WorkoutScene');
+  await tapItem(page, 'WorkoutScene', 'finish');
+  await waitForScene(page, 'ConfirmOverlay');
+  // Focus starts on the safe answer; FINISH logs it with the empty sets skipped.
+  await tapItem(page, 'ConfirmOverlay', 'yes');
+  await waitForScene(page, 'ResultsScene');
+  await page.waitForTimeout(1000);
+  await tapItem(page, 'ResultsScene', 'home');
+  await waitForScene(page, 'HomeScene');
+
+  await tapItem(page, 'HomeScene', 'history');
+  await waitForScene(page, 'HistoryScene');
+  const after = (await items(page, 'HistoryScene')).filter((i) => i.id.startsWith('e'));
+  expect(after).toHaveLength(31);
+  // Newest first: the new entry heads the list and wasn't there before.
+  const ids = new Set(before.map((i) => i.id));
+  expect(ids.has(after[0]?.id ?? '')).toBe(false);
+
   expect(errors).toEqual([]);
 });

@@ -291,6 +291,8 @@ describe('workouts', () => {
     expect(summarize(prescribe(slotOf(MADCOW, 0, 0), newTrackState(200), LB))).toBe(
       '5 SETS TO 200',
     );
+    // A bodyweight lift with nothing added reads "BW", never "0".
+    expect(summarize([0, 0, 0].map((weight) => ({ weight, reps: 10, done: -1 })))).toBe('3×10 BW');
   });
 });
 

@@ -47,7 +47,7 @@ In a fresh git worktree there is no `node_modules`: run `npm ci` there (or symli
 
 - **Buffer:** **240 px wide** and **400..520 px tall** (`engine/display.ts`), the height following the phone's aspect. Screens lay out for any height in that range (check `?h=400` and `?h=520`).
 - **Scaling:** the frame is drawn to an offscreen canvas at logical resolution, then blitted with smoothing off: an integer scale if it fills ≥ 85% of the width, otherwise fractional nearest-neighbor, letterboxed.
-- **Coordinates:** origin at the buffer's top-left, +y down. `Renderer` primitives add `offsetY` and `shakeX/Y`; the app leaves them at 0 (`MenuScene` zeroes them around its draws), so screens draw in buffer coordinates. `Layout.playfieldOffsetY` is a leftover of the arcade scaffold that nothing reads.
+- **Coordinates:** origin at the buffer's top-left, +y down. `Renderer` primitives add `offsetY` and `shakeX/Y`; the app leaves them at 0 (`MenuScene` zeroes them around its draws), so screens draw in buffer coordinates.
 
 ## Layout
 
@@ -131,6 +131,7 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 | `__scene.depth()` | Scenes on the stack |
 | `__scene.items()` | The top menu's items: `{ id, x, y, w, h, cssX, cssY }[]` (buffer px, plus the CSS-px centre to click); `[]` outside menus |
 | `__scene.flow` | The scene router (`flow.home()`, `flow.workout()`…) |
+| `__scene.streak()` | The live streak (`attendanceNow().streak`), the number home shows |
 
 ## Testing
 

@@ -185,7 +185,7 @@ export function finishWorkout(
   return { states: next, entry };
 }
 
-/** "5×5 185", "3×8-12 40", "5/3/1+ 225": a lift's sets in one short phrase. */
+/** "5×5 185", "3×8-12 40", "3×10 BW": a lift's sets in one short phrase ("BW" for a weight of 0). */
 export function summarize(
   sets: readonly { weight: number; reps: number; max?: number; amrap?: boolean }[],
 ): string {
@@ -202,5 +202,5 @@ export function summarize(
 }
 
 function fmt(w: number): string {
-  return String(+w.toFixed(2));
+  return w > 0 ? String(+w.toFixed(2)) : 'BW';
 }
