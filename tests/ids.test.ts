@@ -35,12 +35,14 @@ describe('id audit', () => {
       ...matches(/\b(?:sfx|playSfx|playSfxAt)\('([a-z_]+)'/g),
       ...matches(/\b(?:sfx|playSfx|playSfxAt)\([^)]*?\?\s*'([a-z_]+)'/g),
       ...matches(/\b(?:sfx|playSfx|playSfxAt)\([^)]*?:\s*'([a-z_]+)'/g),
+      // Models that hand a sound to their scene in an `sfx:` field.
+      ...ALL.split('\n')
+        .filter((line) => /\bsfx\??:/.test(line))
+        .flatMap((line) => matches(/(?:sfx\??:|\?|:)\s*'([a-z_]+)'/g, line)),
     ]);
     const known = new Set<string>(SFX_IDS);
     expect([...used].filter((id) => !known.has(id))).toEqual([]);
-    // Presets landed in T00 for the workout (T02) and results (T04) screens to play.
-    const planned = ['set_done', 'set_miss', 'rest_done', 'cheer'];
-    expect(SFX_IDS.filter((id) => !used.has(id) && !planned.includes(id))).toEqual([]);
+    expect(SFX_IDS.filter((id) => !used.has(id))).toEqual([]);
   });
 
   it('every song requested exists', () => {

@@ -24,11 +24,6 @@ export interface Settings {
   /** Volume 0..1. */
   sfxVolume: number;
   haptics: boolean;
-  /**
-   * The retired stick's alpha, still read by the settings screen's STICK slider. T06
-   * removes that slider; delete this field (and its default and normalize line) with it.
-   */
-  stickOpacity: number;
   unit: Unit;
   /** Empty bar, in `unit`. */
   bar: number;
@@ -73,7 +68,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   musicVolume: 0,
   sfxVolume: 0.8,
   haptics: true,
-  stickOpacity: 0.5,
   unit: 'lb',
   bar: DEFAULT_BAR.lb,
   smallest: DEFAULT_SMALLEST.lb,
@@ -126,7 +120,6 @@ export function normalizeSettings(v: unknown): Settings {
     musicVolume: clamped(s.musicVolume, d.musicVolume, 0, 1),
     sfxVolume: clamped(s.sfxVolume, d.sfxVolume, 0, 1),
     haptics: typeof s.haptics === 'boolean' ? s.haptics : d.haptics,
-    stickOpacity: clamped(s.stickOpacity, d.stickOpacity, 0, 1),
     unit: s.unit === 'kg' ? 'kg' : 'lb',
     bar: clamped(s.bar, s.unit === 'kg' ? DEFAULT_BAR.kg : d.bar, 0, 100),
     smallest: [0.25, 0.5, 1, 1.25, 2.5, 5].includes(s.smallest as number)

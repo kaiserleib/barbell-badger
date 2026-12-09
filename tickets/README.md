@@ -20,14 +20,14 @@ Wave 0 landed more than contracts: before the switch to tickets, the coordinator
 | ID | Title | Wave | Depends on | Status |
 |---|---|---|---|---|
 | T00 | Engine, save, Brick, routing, stubs, docs | 0 | — | done |
-| T01 | Home screen | 1 | T00 | todo |
-| T02 | Workout screen | 1 | T00 | todo |
-| T03 | Weight overlay and plates | 1 | T00 | todo |
-| T04 | Results screen | 1 | T00 | todo |
-| T05 | Program list and start weights | 1 | T00 | todo |
-| T06 | Settings for the gym | 1 | T00 | todo |
-| T07 | Retire the arcade scaffold | 1 | T00 | todo |
-| T08 | Lifter bots and the balance table | 1 | T00 | todo |
+| T01 | Home screen | 1 | T00 | done |
+| T02 | Workout screen | 1 | T00 | done |
+| T03 | Weight overlay and plates | 1 | T00 | done |
+| T04 | Results screen | 1 | T00 | done |
+| T05 | Program list and start weights | 1 | T00 | done |
+| T06 | Settings for the gym | 1 | T00 | done |
+| T07 | Retire the arcade scaffold | 1 | T00 | done |
+| T08 | Lifter bots and the balance table | 1 | T00 | done |
 | T09 | Integration, e2e and screenshots | 2 | T01–T08 | todo |
 | T10 | PWA, icon, theme and store text | 2 | T01–T08 | todo |
 
