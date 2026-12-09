@@ -1,7 +1,7 @@
 import { playSfx } from '../audio';
 import type { Scene, ScenePointer } from '../engine/scene';
 import type { Renderer } from '../gfx/renderer';
-import { input, type UiEvent } from '../input';
+import type { UiEvent } from '../input';
 import { drawBackdrop } from './draw';
 import { Menu, type MenuItem } from './menu';
 
@@ -84,9 +84,6 @@ export abstract class MenuScene implements UiScene {
   }
 
   onPointer(e: ScenePointer): void {
-    // The press that lands on a menu also started the stick (and queued an action);
-    // it must not carry into the game.
-    if (e.type === 'down') input.releaseStick();
     this.menu.pointer(e);
   }
 

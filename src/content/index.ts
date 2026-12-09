@@ -1,2 +1,2 @@
-// Content tables: every tunable the systems read. One file per feature, exported here.
-export * from './placeholder';
+// Content tables: Brick's lines and the numbers presentation reads. One file per feature.
+export * from './brick';

@@ -14,12 +14,17 @@ export default defineConfig(
     },
   },
   {
-    // Determinism: sim code must draw randomness from world.rng.
-    files: ['src/sim/**/*.ts', 'src/game/**/*.ts', 'src/content/**/*.ts'],
+    // Determinism: the progression engine is pure, so the same log always gives the same plan.
+    files: ['src/lift/**/*.ts'],
     rules: {
       'no-restricted-properties': [
         'error',
-        { object: 'Math', property: 'random', message: 'Use world.rng; the sim must be seeded.' },
+        {
+          object: 'Math',
+          property: 'random',
+          message:
+            'src/lift must stay deterministic: take a seeded rng (src/engine/rng) as an argument.',
+        },
       ],
     },
   },

@@ -1,6 +1,6 @@
 // App icons composed from the game's own sprites and palette, so the PWA carries no
 // hand-made image files. Pure: returns RGBA buffers.
-import '../../src/art/placeholder.sprites';
+import '../../src/art/brick.sprites';
 import { VOID, WHITE } from '../../src/gfx/palette';
 import { getSpriteEntry, parseHex, type PixelBuffer } from '../../src/gfx/sprite';
 
@@ -51,9 +51,9 @@ function blit(dst: PixelBuffer, src: PixelBuffer, ox: number, oy: number, k = 1)
   }
 }
 
-// PLACEHOLDER icon scene: the placeholder game's sprites on a starry backdrop. The
-// art ticket redraws `renderScene` from the real game's sprites; everything below
-// it (scaling, maskable margin, native assets) stays.
+// Interim icon scene: Brick's face on the scaffold's starry backdrop (T07 retired the
+// placeholder sprites it used to show). T10 redraws `renderScene` per the art direction;
+// everything below it (scaling, maskable margin, native assets) stays.
 const STARS: readonly (readonly [number, number, string])[] = [
   [6, 9, VOID.haze],
   [51, 5, WHITE],
@@ -75,9 +75,7 @@ export function renderScene(margin = 0): PixelBuffer {
     put(img, margin + x, margin + y, rgb(color));
     if (margin > 0) put(img, (x * 5) % size, (y * 7) % margin, rgb(VOID.grid));
   }
-  blit(img, spritePixels('ph_star'), margin + 8, margin + 6, 2);
-  blit(img, spritePixels('ph_rock'), margin + 36, margin + 10, 2);
-  blit(img, spritePixels('ph_player'), margin + 14, margin + 26, 3);
+  blit(img, spritePixels('brick_face'), margin + 8, margin + 8, 2);
   return img;
 }
 

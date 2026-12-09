@@ -7,7 +7,6 @@ import {
   SAVE_VERSION,
   SaveFormatError,
   serializeSave,
-  STICK_RADIUS_SCALE_MAX,
 } from './schema';
 
 describe('defaults', () => {
@@ -42,13 +41,21 @@ describe('normalize', () => {
 
   it('repairs settings field by field and keeps the good ones', () => {
     const s = normalize({
-      settings: { musicVolume: 7, sfxVolume: 'loud', haptics: 'yes', stickRadiusScale: 99 },
+      settings: { musicVolume: 7, sfxVolume: 'loud', haptics: 'yes', restEasy: 120 },
     }).settings;
     expect(s.musicVolume).toBe(1);
     expect(s.sfxVolume).toBe(DEFAULT_SETTINGS.sfxVolume);
     expect(s.haptics).toBe(DEFAULT_SETTINGS.haptics);
-    expect(s.stickRadiusScale).toBe(STICK_RADIUS_SCALE_MAX);
-    expect(s.stickOpacity).toBe(DEFAULT_SETTINGS.stickOpacity);
+    expect(s.restEasy).toBe(120);
+  });
+
+  it('loads a save written while the arcade stick settings existed', () => {
+    const old = createDefaultSave() as unknown as { settings: Record<string, unknown> };
+    old.settings.stickRadiusScale = 1.5;
+    old.settings.sfxVolume = 0.4;
+    const s = parseSave(JSON.stringify(old));
+    expect(s.settings.sfxVolume).toBe(0.4);
+    expect('stickRadiusScale' in s.settings).toBe(false);
   });
 
   it('repairs progress and stats', () => {
