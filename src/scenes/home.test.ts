@@ -190,7 +190,7 @@ describe('home model', () => {
     expect(m.dayName).toBe('WORKOUT A');
     expect(m.start).toBe('START');
     expect(m.lines).toHaveLength(3);
-    for (const l of m.lines) expect(l.summary).toMatch(/^5×5 \d+$/);
+    for (const l of m.lines) expect(l.summary).toMatch(/^5×5 \d+ LB$/);
     expect(m.lines.map((l) => l.name)).toEqual(['SQUAT', 'BENCH PRESS', 'BARBELL ROW']);
     expect(m.streak).toBe(30);
     expect(m.workouts).toBe(30);
@@ -204,7 +204,7 @@ describe('home model', () => {
     setNextDay(model().day + 1);
     const m = model();
     expect(m.dayName).toBe('WORKOUT B');
-    expect(m.lines[2]?.summary).toMatch(/^1×5 \d+$/);
+    expect(m.lines[2]?.summary).toMatch(/^1×5 \d+ LB$/);
     setNextDay(m.day + 1);
     expect(model().dayName).toBe('WORKOUT A');
   });
@@ -244,6 +244,8 @@ describe('home labels', () => {
     expect(liftSummary(sets(0))).toBe('3×10 BW');
     expect(liftSummary(sets(185, 5, 5))).toBe('5×5 185');
     expect(liftSummary(sets(100))).toBe('3×10 100');
+    expect(liftSummary(sets(100), 'kg')).toBe('3×10 100 KG');
+    expect(liftSummary(sets(0), 'lb')).toBe('3×10 BW');
   });
 
   it('collapses lines past the fifth once there are more than six', () => {

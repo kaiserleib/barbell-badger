@@ -48,7 +48,10 @@ describe('program cards', () => {
     const cards = programCards(defaultCustom(), '531');
     expect(cards.map((c) => c.item)).toEqual(['p:5x5', 'p:madcow', 'p:531', 'p:531bbb', 'custom']);
     expect(cards.filter((c) => c.current).map((c) => c.program)).toEqual(['531']);
-    expect(cards[0]?.blurb).toEqual(['THREE DAYS A WEEK. ADD 5 LB', 'EVERY TIME YOU GET ALL 25.']);
+    expect(cards[0]?.blurb).toEqual([
+      'THREE DAYS A WEEK. GO UP A STEP',
+      'EVERY TIME YOU GET ALL 25.',
+    ]);
     expect(cards[4]?.name).toBe('CUSTOM');
     expect(cards[4]?.perWeek).toBe(defaultCustom().perWeek);
   });

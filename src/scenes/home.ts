@@ -10,6 +10,7 @@ import {
   type Gear,
   type Program,
   type TrackState,
+  type Unit,
   type WorkSet,
   type Workout,
 } from '../lift';
@@ -59,9 +60,13 @@ export interface HomeInput {
   now: number;
 }
 
-/** A lift's line on the panel: `summarize`, which already reads "BW" for a weight of 0. */
-export function liftSummary(sets: readonly WorkSet[]): string {
-  return summarize(sets);
+/**
+ * A lift's line on the panel: `summarize` ("BW" for a weight of 0), with the unit after a
+ * number so "5×5 55" can't be read as reps.
+ */
+export function liftSummary(sets: readonly WorkSet[], unit?: Unit): string {
+  const s = summarize(sets);
+  return unit && /\d$/.test(s) ? `${s} ${unit.toUpperCase()}` : s;
 }
 
 /** Lines past the fifth fold into "+{n} MORE" once there are more than HOME_MAX_LINES. */
@@ -107,7 +112,7 @@ export function homeModel(i: HomeInput): HomeModel {
     dayName: w.dayName,
     days: p.days.length,
     lines: collapseLines(
-      w.lifts.map((l) => ({ name: liftName(l.lift), summary: liftSummary(l.sets) })),
+      w.lifts.map((l) => ({ name: liftName(l.lift), summary: liftSummary(l.sets, i.gear.unit) })),
     ),
     progress: done ? `${done.done}/${done.total} SETS` : '',
     start: live ? 'RESUME' : 'START',

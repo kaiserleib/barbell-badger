@@ -17,6 +17,7 @@ export type BrickMood =
   | 'asleep'
   | 'wake'
   | 'start'
+  | 'resume'
   | 'setMade'
   | 'setMissed'
   | 'amrap'
@@ -97,6 +98,8 @@ export const BRICK_LINES: Readonly<Record<BrickMood, readonly string[]>> = {
     "FIRST SET. NOBODY'S WATCHING. I AM.",
     "LET'S GO. {day}.",
   ],
+  // Workout screen, reopening a workout that already has marked sets.
+  resume: ['BACK. WHERE WERE WE?', 'PICKING UP WHERE YOU LEFT IT.', '{day}, PART TWO.'],
   setMade: ['GOOD SET.', 'CLEAN.', 'THAT MOVED.', 'NICE. REST.', 'SOLID. BREATHE.', 'EASY? GOOD.'],
   setMissed: [
     'SHORT. IT HAPPENS. REST LONGER.',

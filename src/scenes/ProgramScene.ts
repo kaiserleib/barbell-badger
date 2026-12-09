@@ -1,5 +1,5 @@
 import type { ScenePointer } from '../engine/scene';
-import { PINK, VOID, WHITE } from '../gfx/palette';
+import { VOID, WHITE } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
 import { CUSTOM_ID } from '../lift';
 import { currentProgram, getSave } from '../meta';
@@ -136,11 +136,15 @@ export class ProgramScene extends MenuScene {
     r.text(c.name, left, y + 6, { color: focused ? WHITE : ITEM });
     r.text(`${c.perWeek}× A WEEK`, right, y + 6, {
       align: 'right',
-      color: focused ? PINK.light : DIM,
+      color: focused ? WHITE : DIM,
       font: 'small',
     });
     if (c.current) {
-      r.text('CURRENT', right, y + 14, { align: 'right', color: GOLD, font: 'small' });
+      r.text('CURRENT', right, y + 14, {
+        align: 'right',
+        color: focused ? WHITE : GOLD,
+        font: 'small',
+      });
     }
     const blurb = focused ? TEXT : DIM;
     r.text(c.blurb[0], left, y + 21, { color: blurb });

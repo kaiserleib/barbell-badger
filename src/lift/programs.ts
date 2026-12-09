@@ -21,7 +21,7 @@ const p = (pct: number, reps: number, amrap = false): PctSet =>
 export const FIVE_BY_FIVE: Program = {
   id: '5x5',
   name: '5×5 A/B',
-  blurb: 'THREE DAYS A WEEK. ADD 5 LB\nEVERY TIME YOU GET ALL 25.',
+  blurb: 'THREE DAYS A WEEK. GO UP A STEP\nEVERY TIME YOU GET ALL 25.',
   perWeek: 3,
   tracks: [
     track('squat', 5, 45, 'work'),

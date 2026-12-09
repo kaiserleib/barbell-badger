@@ -99,7 +99,7 @@ export class WorkoutScene extends MenuScene {
           ? { mood: 'wake' }
           : { mood: 'start', vars: { day: w.dayName } },
       );
-    }
+    } else this.say({ mood: 'resume', vars: { day: w.dayName } });
     // Keyboard focus starts on the next set to do.
     this.focusOnLayout = this.firstEmpty(w);
   }
