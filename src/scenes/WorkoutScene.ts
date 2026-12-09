@@ -412,7 +412,10 @@ export class WorkoutScene extends MenuScene {
     const R = rad + (pop ? 1 : 0);
     if (focused) r.circle(cx, cy, R + 2, WHITE, false);
     const state = circleState(set);
-    const ty = cy - 4;
+    // Digits are 6 px tall at the top of an 8 px cell. Starting them 3 px above the centre
+    // row puts that row in the middle of the digit (half a pixel low, the best an odd circle
+    // allows); 4 px left the centre on the digit's bottom row, so the number looked high.
+    const ty = cy - 3;
     if (state === 'empty') {
       r.circle(cx, cy, R, VOID.haze);
       r.circle(cx, cy, R - 2, VOID.void);
