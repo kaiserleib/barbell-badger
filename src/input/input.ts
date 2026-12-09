@@ -1,10 +1,15 @@
 import type { Point } from '../engine/display';
 import type { ScenePointer } from '../engine/scene';
-import { arrowNav, keyAction } from './keyboard';
+import { arrowNav, charFor, keyAction, type UiChar } from './keyboard';
 import type { InputSink, PointerMapper, PointerPhase } from './pointer';
 
+export type { UiChar } from './keyboard';
+
 export type UiEvent =
-  { kind: 'pause' } | { kind: 'confirm' } | { kind: 'nav'; dx: number; dy: number };
+  | { kind: 'pause' }
+  | { kind: 'confirm' }
+  | { kind: 'nav'; dx: number; dy: number }
+  | { kind: 'char'; ch: UiChar };
 
 const UI_PAUSE: UiEvent = { kind: 'pause' };
 const UI_CONFIRM: UiEvent = { kind: 'confirm' };
@@ -25,7 +30,10 @@ const IDENTITY_MAPPER: PointerMapper = {
 export class InputManager implements InputSink {
   /** Every pointer, in logical buffer coords. The object is reused: copy what you keep. */
   onPointer: ((e: ScenePointer) => void) | null = null;
-  /** Menu keys: pause (Esc/P), confirm (Enter/Space), nav (arrows, repeats while held). */
+  /**
+   * Menu keys: pause (Esc/P), confirm (Enter/Space), nav (arrows, repeats while held), and
+   * char (digits, `.`/`,`, Backspace; repeats while held) for the number pad.
+   */
   onUi: ((e: UiEvent) => void) | null = null;
 
   private mapper: PointerMapper = IDENTITY_MAPPER;
@@ -75,6 +83,9 @@ export class InputManager implements InputSink {
         this.nav.dy = this.navDir.y;
         this.onUi(this.nav);
       }
+    } else if (action === 'char') {
+      const ch = charFor(code);
+      if (this.onUi && ch !== null) this.onUi({ kind: 'char', ch });
     } else if (!repeat) {
       this.onUi?.(action === 'pause' ? UI_PAUSE : UI_CONFIRM);
     }

@@ -90,7 +90,8 @@ export abstract class MenuScene implements UiScene {
   onUi(e: UiEvent): void {
     if (e.kind === 'pause') this.back();
     else if (e.kind === 'confirm') this.menu.confirm();
-    else this.nav(e.dx, e.dy);
+    else if (e.kind === 'nav') this.nav(e.dx, e.dy);
+    // 'char' (typed digits) means something only to scenes that override onUi for it.
   }
 
   /** Re-runs layout on the next frame (after state that changes the item set). */

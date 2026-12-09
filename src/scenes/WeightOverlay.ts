@@ -2,6 +2,7 @@
 import { measure } from '../gfx/font';
 import { PINK, VIOLET } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
+import type { UiEvent } from '../input';
 import {
   fmtWeight,
   liftById,
@@ -32,6 +33,7 @@ import {
   type MenuItem,
 } from '../ui';
 import { flow } from './flow';
+import { weightSnap, type PadKey } from './numPad';
 import {
   basisLabel,
   deltaFor,
@@ -181,10 +183,40 @@ export class WeightOverlay extends MenuScene {
     }
   }
 
+  /** The number pad for the value; its OK sets the value here (TODAY ONLY or FROM NOW ON still commits). */
+  private openPad(key?: PadKey): void {
+    const c = this.ctx;
+    if (this.closing || !c) return;
+    this.later(() =>
+      flow.numPad({
+        title: c.name,
+        value: this.value,
+        unit: c.gear.unit,
+        min: c.floor,
+        snap: weightSnap(c.equipment, c.gear),
+        onDone: (n) => (this.value = n),
+        key,
+      }),
+    );
+  }
+
+  override onUi(e: UiEvent): void {
+    // Typing on the focused value opens the pad with that key already typed.
+    if (e.kind === 'char') {
+      if (e.ch !== 'back' && this.focused('value')) this.openPad(e.ch);
+      return;
+    }
+    super.onUi(e);
+  }
+
   protected activate(it: MenuItem): void {
     const c = this.ctx;
     if (this.closing || !c) return;
     const id = it.id;
+    if (id === 'value') {
+      this.openPad();
+      return;
+    }
     if ((STEPS as readonly string[]).includes(id)) {
       this.step(deltaFor(id as StepId, c.gear));
       return;
