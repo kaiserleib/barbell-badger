@@ -1,6 +1,6 @@
 # Store listing: Barbell Badger
 
-> **Draft for a later store release. Nothing has been submitted.** Copy for App Store Connect and the Play Console; limits are in brackets and `tests/pwa.test.ts` checks them. `tools/release/asc-listing.mjs` reads the `##` sections by title (Subtitle, Promotional text, Keywords, Description, What's new, Review notes), so keep those headings. That script still sets the scaffold's Games categories: change them to Health & Fitness before running it.
+> **Draft for a later store release. Nothing has been submitted.** Copy for App Store Connect and the Play Console; limits are in brackets and `tests/pwa.test.ts` checks them. `tools/release/asc-listing.mjs` reads the `##` sections by title (Subtitle, Promotional text, Keywords, Description, What's new, Review notes), so keep those headings.
 
 | | |
 |---|---|

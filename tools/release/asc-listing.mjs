@@ -48,16 +48,15 @@ await step('subtitle and privacy policy URL', () =>
 );
 
 const cat = (id) => ({ data: { type: 'appCategories', id } });
-// Categories and the age rating answers below are per game: edit them with store/listing.md.
-await step('category: Games (Action, Casual)', () =>
+// Categories and the age rating answers below are per app: edit them with store/listing.md.
+await step('category: Health & Fitness, Sports', () =>
   asc('PATCH', `/v1/appInfos/${info.id}`, {
     data: {
       type: 'appInfos',
       id: info.id,
       relationships: {
-        primaryCategory: cat('GAMES'),
-        primarySubcategoryOne: cat('GAMES_ACTION'),
-        primarySubcategoryTwo: cat('GAMES_CASUAL'),
+        primaryCategory: cat('HEALTH_AND_FITNESS'),
+        secondaryCategory: cat('SPORTS'),
       },
     },
   }),

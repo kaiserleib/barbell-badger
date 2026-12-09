@@ -28,8 +28,8 @@ Wave 0 landed more than contracts: before the switch to tickets, the coordinator
 | T06 | Settings for the gym | 1 | T00 | done |
 | T07 | Retire the arcade scaffold | 1 | T00 | done |
 | T08 | Lifter bots and the balance table | 1 | T00 | done |
-| T09 | Integration, e2e and screenshots | 2 | T01–T08 | todo |
-| T10 | PWA, icon, theme and store text | 2 | T01–T08 | todo |
+| T09 | Integration, e2e and screenshots | 2 | T01–T08 | done |
+| T10 | PWA, icon, theme and store text | 2 | T01–T08 | done |
 
 ## Rules for every ticket
 
