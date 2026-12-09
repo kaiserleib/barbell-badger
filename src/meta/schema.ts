@@ -18,19 +18,17 @@ export const SAVE_VERSION = 1;
 /** Oldest workouts are dropped past this many (years of three a week). */
 export const HISTORY_MAX = 2000;
 
-export const STICK_RADIUS_SCALE_MIN = 0.5;
-export const STICK_RADIUS_SCALE_MAX = 2;
-
 export interface Settings {
   /** Volume 0..1. */
   musicVolume: number;
   /** Volume 0..1. */
   sfxVolume: number;
   haptics: boolean;
-  /** Virtual stick alpha 0..1. */
+  /**
+   * The retired stick's alpha, still read by the settings screen's STICK slider. T06
+   * removes that slider; delete this field (and its default and normalize line) with it.
+   */
   stickOpacity: number;
-  /** Multiplier on the stick's base radius. */
-  stickRadiusScale: number;
   unit: Unit;
   /** Empty bar, in `unit`. */
   bar: number;
@@ -76,7 +74,6 @@ export const DEFAULT_SETTINGS: Readonly<Settings> = Object.freeze({
   sfxVolume: 0.8,
   haptics: true,
   stickOpacity: 0.5,
-  stickRadiusScale: 1,
   unit: 'lb',
   bar: DEFAULT_BAR.lb,
   smallest: DEFAULT_SMALLEST.lb,
@@ -130,12 +127,6 @@ export function normalizeSettings(v: unknown): Settings {
     sfxVolume: clamped(s.sfxVolume, d.sfxVolume, 0, 1),
     haptics: typeof s.haptics === 'boolean' ? s.haptics : d.haptics,
     stickOpacity: clamped(s.stickOpacity, d.stickOpacity, 0, 1),
-    stickRadiusScale: clamped(
-      s.stickRadiusScale,
-      d.stickRadiusScale,
-      STICK_RADIUS_SCALE_MIN,
-      STICK_RADIUS_SCALE_MAX,
-    ),
     unit: s.unit === 'kg' ? 'kg' : 'lb',
     bar: clamped(s.bar, s.unit === 'kg' ? DEFAULT_BAR.kg : d.bar, 0, 100),
     smallest: [0.25, 0.5, 1, 1.25, 2.5, 5].includes(s.smallest as number)

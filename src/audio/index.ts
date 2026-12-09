@@ -1,7 +1,5 @@
-import type { EventBus, GameEvents } from '../engine/events';
 import { resume, suspend } from './audio';
 import * as music from './music';
-import { playAt } from './sfx';
 
 export {
   getVolume,
@@ -28,21 +26,3 @@ export { activeVoices, play as playSfx, playAt as playSfxAt, type PlayOpts } fro
 export { SFX_IDS, type SfxId } from './presets';
 export { SONG_IDS } from './songs';
 export { currentSong, fadeTo, playSong, stop as stopMusic } from './music';
-
-/**
- * Subscribes audio to a world's events: every `sfx` event plays its preset
- * (panned by `x`, scaled by `pitch`) and `songRequested` switches the music.
- * Returns an unsubscribe function; clearing the bus also detaches it.
- */
-export function attachAudio(events: EventBus<GameEvents>): () => void {
-  const offs = [
-    events.on('sfx', (e) => {
-      playAt(e.id, e.x, e.pitch);
-    }),
-    events.on('songRequested', (e) => music.playSong(e.id)),
-    events.on('runOver', () => music.stop(0.6)),
-  ];
-  return () => {
-    for (const off of offs) off();
-  };
-}

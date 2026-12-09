@@ -1,14 +1,11 @@
 import './art';
 import { installAudio, setMuted } from './audio';
 import { flags } from './debug/flags';
-import { DebugOverlay } from './debug/overlay';
 import { Display } from './engine/display';
 import { Loop } from './engine/loop';
 import { SceneManager } from './engine/scene';
-import { hudLayout, setHudViewport } from './game/hud';
 import { CanvasRenderer } from './gfx/canvasRenderer';
-import { setHitstopSink } from './gfx/fx';
-import { attachInput, input, setInputSettingsProvider } from './input';
+import { attachInput, input } from './input';
 import { flushSave, getSettings, onSaveChange } from './meta';
 import { platform, requestPersistentStorage } from './platform';
 import { registerServiceWorker, selectPlatform } from './platform/select';
@@ -21,8 +18,6 @@ if (!(canvas instanceof HTMLCanvasElement)) throw new Error('#game canvas missin
 const display = new Display(canvas, flags.h);
 const renderer = new CanvasRenderer(display.ctx);
 display.onResize((l) => {
-  renderer.offsetY = l.playfieldOffsetY;
-  setHudViewport(l);
   // Menu tap targets stay at least 44 CSS px on every display.
   setMinHitSize((44 * l.dpr * l.logicalW) / l.destW);
 });
@@ -31,7 +26,7 @@ const scenes = new SceneManager();
 attachInput(display);
 input.onPointer = (e) => scenes.pointer(e);
 initFlow(scenes);
-// Menu keys go to whichever scene is on top; GameScene takes pause via `pauseRequested`.
+// Menu keys go to whichever scene is on top.
 input.onUi = (e) => {
   const top = scenes.top;
   if (isUiScene(top)) top.onUi(e);
@@ -40,16 +35,11 @@ bindWasdNav((dx, dy) => {
   const top = scenes.top;
   if (isUiScene(top)) top.onUi({ kind: 'nav', dx, dy });
 });
-setInputSettingsProvider(getSettings);
 
-const perf = new DebugOverlay();
-// No world simulation in this app (T07 retires the arcade scaffold that still reads this).
-const currentWorld = () => null;
-
-// The dev hooks contract (docs/tech-stack.md → "Dev hooks"): e2e, store screenshots
-// and ad capture drive the game through these, so keep their names and shapes.
+// The dev hooks contract (docs/tech-stack.md → "Dev hooks"): e2e and store screenshots
+// drive the app through this, so keep its names and shapes.
 if (import.meta.env.DEV) {
-  const hooks = window as unknown as { __scene: unknown; __game: unknown };
+  const hooks = window as unknown as { __scene: unknown };
   /** Logical buffer px → the CSS px to click. */
   const css = (v: number, dest: number): number => {
     const l = display.layout;
@@ -74,44 +64,17 @@ if (import.meta.env.DEV) {
     },
     flow,
   };
-  hooks.__game = {
-    /** The run's world, also while a pause or results overlay is on top of it; null in menus. */
-    get world() {
-      return currentWorld();
-    },
-    /** CSS-px centre of the HUD's pause button. */
-    pause: () => {
-      const l = display.layout;
-      const hit = hudLayout().pauseHit;
-      return { cssX: css(hit.x + hit.w / 2, l.destX), cssY: css(hit.y + hit.h / 2, l.destY) };
-    },
-  };
-}
-if (flags.perf) {
-  (window as unknown as { __perf: unknown }).__perf = Object.assign(
-    () => perf.stats(currentWorld()),
-    { reset: () => perf.reset() },
-  );
 }
 
 const loop = new Loop({
   update(dt) {
-    const t0 = performance.now();
     scenes.update(dt);
-    input.endTick();
-    perf.recordTick(performance.now() - t0);
   },
   render(alpha) {
-    const t0 = performance.now();
     scenes.render(renderer, alpha);
-    if (flags.debug) perf.draw(renderer, currentWorld());
     display.present();
-    const now = performance.now();
-    perf.recordFrame(now - t0, now);
   },
 });
-
-setHitstopSink((s) => loop.hitstop(s));
 
 // Native shell: swap in Capacitor services before anything subscribes to the platform.
 await selectPlatform();
@@ -143,7 +106,7 @@ canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 installAudio();
 if (flags.mute) setMuted(true);
 
-// BootScene loads the save, then goes to the title (or straight into a run: `?sandbox`, `?t=`).
+// BootScene loads the save (or a crafted one: `?save=`), then goes home.
 flow.boot();
 loop.start();
 registerServiceWorker();

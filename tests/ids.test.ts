@@ -5,13 +5,12 @@ import '../src/art';
 import '../src/gfx/ui';
 import { SFX_IDS, SONG_IDS } from '../src/audio';
 import { hasSprite } from '../src/gfx/sprite';
-import { EVENT_TYPES } from './sim/harness';
 
-// Modules are written apart, in parallel, and only agree on ids by convention: an
+// Screens are written apart, in parallel, and only agree on ids by convention: an
 // sfx, song or sprite id that nothing defines fails silently at run time. This reads
 // the source. When a ticket adds a sprite id prefix, add it to SPRITE_PREFIXES.
 
-const SPRITE_PREFIXES = ['ph', 'icon', 'ui', 'fx', 'brick'];
+const SPRITE_PREFIXES = ['icon', 'ui', 'brick'];
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -30,35 +29,12 @@ function matches(re: RegExp, text = ALL): string[] {
 }
 
 describe('id audit', () => {
-  const events = FILES.find((f) => f.path.endsWith(join('engine', 'events.ts')))!.text;
-  const body = events.slice(events.indexOf('export interface GameEvents'));
-  const keys = matches(/^ {2}([a-zA-Z]+): /gm, body.slice(0, body.indexOf('\n}\n')));
-
-  it('every event in GameEvents has an emitter and a listener', () => {
-    expect(keys.length).toBeGreaterThan(5);
-    const emitted = new Set(matches(/\bemit\(\s*'([a-zA-Z]+)'/g));
-    const heard = new Set(matches(/\bon\(\s*'([a-zA-Z]+)'/g));
-    // Emitted by nobody yet on purpose: hooks the scaffold offers the first features.
-    const unemitted = ['hitstop', 'toast'];
-    expect(keys.filter((k) => !emitted.has(k)).sort()).toEqual(unemitted.sort());
-    // Heard by nobody on purpose: a marker for tools and tests.
-    // pauseRequested lost its listener with GameScene; T07 retires the arcade events.
-    const silent = ['runStarted', 'lifeLost', 'pauseRequested'];
-    expect(keys.filter((k) => !heard.has(k)).sort()).toEqual(silent.sort());
-  });
-
-  it('the sim harness logs every event', () => {
-    expect([...EVENT_TYPES].sort()).toEqual([...keys].sort());
-  });
-
   it('every sfx id emitted has a preset, and every preset is used', () => {
     const used = new Set([
-      ...matches(/emit\(\s*'sfx',\s*\{\s*id:\s*'([a-z_]+)'/g),
-      // `cond ? 'a' : 'b'` forms and the menus' helper.
-      ...matches(/emit\(\s*'sfx',\s*\{\s*id:[^}]*?\?\s*'([a-z_]+)'/g),
-      ...matches(/emit\(\s*'sfx',\s*\{\s*id:[^}]*?:\s*'([a-z_]+)'/g),
-      ...matches(/\bsfx\('([a-z_]+)'\)/g),
-      ...matches(/\bplaySfx\('([a-z_]+)'/g),
+      // The menus' helper and direct plays, also in `cond ? 'a' : 'b'` form.
+      ...matches(/\b(?:sfx|playSfx|playSfxAt)\('([a-z_]+)'/g),
+      ...matches(/\b(?:sfx|playSfx|playSfxAt)\([^)]*?\?\s*'([a-z_]+)'/g),
+      ...matches(/\b(?:sfx|playSfx|playSfxAt)\([^)]*?:\s*'([a-z_]+)'/g),
     ]);
     const known = new Set<string>(SFX_IDS);
     expect([...used].filter((id) => !known.has(id))).toEqual([]);
@@ -69,11 +45,12 @@ describe('id audit', () => {
 
   it('every song requested exists', () => {
     const asked = new Set([
-      ...matches(/emit\(\s*'songRequested',\s*\{\s*id:\s*'([a-z0-9_]+)'/g),
       ...matches(/\bplaySong\('([a-z0-9_]+)'/g),
       ...matches(/\bfadeTo\('([a-z0-9_]+)'/g),
     ]);
-    expect(asked.size).toBeGreaterThan(0);
+    // Nothing in the app requests a song yet (the theme played only in the retired
+    // placeholder game), so this only guards requests that get added later.
+    expect(SONG_IDS.length).toBeGreaterThan(0);
     expect([...asked].filter((id) => !SONG_IDS.includes(id))).toEqual([]);
   });
 

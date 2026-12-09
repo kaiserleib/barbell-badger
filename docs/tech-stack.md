@@ -1,6 +1,6 @@
 # Tech Stack & Architecture — Barbell Badger
 
-Unlike `design.md` and `art-direction.md`, this document describes what **already exists** in the scaffold. Keep it true: when a contract changes, change it here in the same commit.
+Unlike `design.md` and `art-direction.md`, this document describes what **already exists** in the app. Keep it true: when a contract changes, change it here in the same commit.
 
 ## Decision summary
 
@@ -8,15 +8,16 @@ Unlike `design.md` and `art-direction.md`, this document describes what **alread
 |---|---|
 | Language | **TypeScript** (strict, `noUncheckedIndexedAccess`) |
 | Build / dev server | **Vite**, Node ≥ 22.12 |
-| Rendering | **Canvas 2D** at a fixed low logical resolution, nearest-neighbor upscaled. No game framework. All drawing goes through the `Renderer` interface, so it can be swapped for WebGL if profiling ever calls for it. |
+| Rendering | **Canvas 2D** at a fixed low logical resolution, nearest-neighbor upscaled. No framework. All drawing goes through the `Renderer` interface. |
 | Art | **Procedural pixel art in code**: string-grid sprites → cached offscreen canvases. No image files. |
 | Audio | **Web Audio**: sfxr-style layered presets and a 4-channel step sequencer (two pulses, triangle, noise drums). No audio files. |
-| Simulation | Fixed 60 Hz timestep, seeded PRNG (mulberry32), pooled entities. Deterministic, and it runs headless in Vitest. |
-| Tests | **Vitest** (unit and headless simulation), **Playwright** (browser smoke test) |
+| Screens | A scene stack of `MenuScene`s driven by a fixed 60 Hz loop; routing through `flow`. |
+| Logic | The progression engine (`src/lift`): pure, deterministic functions, fully covered by Vitest. |
+| Tests | **Vitest** (unit), **Playwright** (browser smoke test) |
 | Web | **PWA** on GitHub Pages: generated icons, hand-written service worker |
 | Mobile | **Capacitor 8** wrapping the same `dist/` (see `docs/mobile.md`) |
 
-**Why no framework:** the art pipeline is procedural, so an asset pipeline is dead weight; the sim must be deterministic and headless so subagents can verify their work with bot tests; and small plain modules behind written contracts are what parallel agents work best on.
+**Why no framework:** the art pipeline is procedural, so an asset pipeline is dead weight; the engine is pure so subagents can verify their work with unit tests and scripted lifters; and small plain modules behind written contracts are what parallel agents work best on.
 
 ## Commands
 
@@ -35,54 +36,43 @@ In a fresh git worktree there is no `node_modules`: run `npm ci` there (or symli
 
 - **Input:** Pointer Events only (no separate mouse and touch paths). `touch-action: none` on the canvas. No hover-dependent UI. Tap targets ≥ 44 CSS px.
 - **Viewport:** `viewport-fit=cover`, honor `env(safe-area-inset-*)`, no pinch-zoom, double-tap zoom or pull-to-refresh. Portrait.
-- **Lifecycle:** auto-pause on `visibilitychange` / `pagehide` (and Capacitor `App.pause`). Never simulate a catch-up burst after resume.
+- **Lifecycle:** auto-pause the loop on `visibilitychange` / `pagehide` (and Capacitor `App.pause`), and flush the save then. Never run a catch-up burst of ticks after resume; time-based state (the rest clock) reads `Date.now()`.
 - **Audio:** create or resume the `AudioContext` inside the first user gesture. Respect the mute and volume settings.
-- **Frame rate:** fixed 60 Hz sim, decoupled from display refresh (60/90/120 Hz). Render with interpolation alpha. Catch-up capped at 5 steps.
-- **Performance:** no allocations in per-tick hot paths (pools, scratch objects, no closures or arrays per entity per frame). Target: 60 fps on a 2021 mid-range Android phone.
+- **Frame rate:** fixed 60 Hz updates, decoupled from display refresh (60/90/120 Hz). Catch-up capped at 5 steps.
+- **Performance:** keep per-frame drawing free of avoidable allocations. Target: 60 fps on a 2021 mid-range Android phone.
 - **Persistence:** only through `platform.storage` (localStorage on the web, Preferences in the native shell).
 - **Platform services** (`src/platform/`): storage, haptics, lifecycle, orientation and the store sit behind small interfaces with web and Capacitor implementations.
 
 ## Display & resolution
 
-- **Playfield:** fixed **240 × 400 logical px** (`WORLD_W`, `WORLD_H`). All gameplay happens in this space, so every device sees the same field.
-- **HUD bands:** the logical buffer is 240 wide and **400..520** tall (`engine/display.ts`). Extra height on tall phones becomes bands above and below the playfield; with no room, the HUD overlays the playfield's top and bottom edges (`game/hud/layout.ts` decides).
+- **Buffer:** **240 px wide** and **400..520 px tall** (`engine/display.ts`), the height following the phone's aspect. Screens lay out for any height in that range (check `?h=400` and `?h=520`).
 - **Scaling:** the frame is drawn to an offscreen canvas at logical resolution, then blitted with smoothing off: an integer scale if it fills ≥ 85% of the width, otherwise fractional nearest-neighbor, letterboxed.
-- **Coordinates:** origin at the playfield's top-left, +y down. `Renderer` primitives take playfield coordinates and add `offsetY` (the top band) and the shake; menus and the HUD zero both and draw in buffer coordinates.
+- **Coordinates:** origin at the buffer's top-left, +y down. `Renderer` primitives add `offsetY` and `shakeX/Y`; the app leaves them at 0 (`MenuScene` zeroes them around its draws), so screens draw in buffer coordinates. `Layout.playfieldOffsetY` is a leftover of the arcade scaffold that nothing reads.
 
 ## Layout
 
 ```
-game.config.json          the game's identity: slug, name, bundle id, publisher, site
-index.html                game entry (mobile meta tags)
+game.config.json          the app's identity: slug, name, bundle id, publisher, site
+index.html                app entry (mobile meta tags)
 src/
-  main.ts                 boot: display, loop, scenes, platform, dev hooks
+  main.ts                 boot: display, loop, scenes, input routing, platform, dev hooks
   config.ts               GAME_NAME, GAME_VERSION, PRIVACY_URL (from game.config.json, package.json)
-  engine/                 loop, display, scene stack, rng, pool, math, events (EventBus + GameEvents)
-  sim/
-    types.ts              CONTRACT: constants, Intent, Body, entity types
-    world.ts              CONTRACT: World, RunState, System, DrawLayer, createWorld
-  content/                all tunables and data tables
-  game/
-    module.ts             CONTRACT: GameModule
-    modules.ts            the ordered module list (SIM_MODULES, MODULES)
-    game.ts               createGame / createHeadlessGame: wires modules, owns the tick
-    hud/                  HUD layout and drawing
-    placeholder/          PLACEHOLDER GAME (deleted by the first build wave)
-  gfx/                    renderer (CONTRACT: renderer.ts), sprites, sprite cache, fonts, palette, ui widgets
-    fx/                   particles, popups, toasts, shake, hitstop: reacts to events only
-  art/                    *.sprites.ts (sprite definitions), grid helpers
-  audio/                  mixer, sfx presets, sequencer, songs/
-  input/                  keyboard, pointer, floating stick → Intent
-  meta/                   save schema, SaveStore, the app-wide save API
-  ui/                     menu model, MenuScene base, drawing helpers, logo, settings model
+  engine/                 loop, display, scene stack, rng (seeded PRNG for presentation), math
   lift/                   the progression engine: programs, schemes, rules, streak, units (pure)
+  meta/                   save schema, SaveStore, the app-wide save API
   coach/                  Brick on screen: sprite poses, typed bubble, line picking, home mood
+  content/                data tables: Brick's lines (brick.ts)
   scenes/                 Boot, Home, Workout, Weight, Results, History, Entry, Program, StartWeights,
                           Custom, LiftPicker, Slot, Settings, Confirm; flow.ts (routing), common.ts
+  ui/                     menu model, MenuScene base, drawing helpers, logo, settings model, debug saves
+  gfx/                    renderer (renderer.ts), sprites, sprite cache, fonts, palette, ui widgets
+  art/                    *.sprites.ts (sprite definitions), grid helpers
+  audio/                  mixer, sfx presets, sequencer, songs/
+  input/                  pointer routing (Pointer Events → logical buffer px) and menu keys
   platform/               storage, haptics, lifecycle, orientation, store: web/ and capacitor/
-  debug/                  URL flags, perf overlay
-tools/                    gallery and audio dev pages, PWA plugin, release and ad tooling
-tests/                    cross-module specs; sim/ = headless harness and bots. Unit tests sit beside source.
+  debug/                  dev URL flags
+tools/                    gallery and audio dev pages, PWA plugin, release tooling
+tests/                    cross-module specs (id audit, lint rule, PWA). Unit tests sit beside source.
 e2e/                      Playwright
 docs/, tickets/           design, contracts, the work
 ```
@@ -101,78 +91,39 @@ Barbell Badger is a training log, not an arcade game: there is no world simulati
 | Routing | `src/scenes/flow.ts` | one entry per screen; data types `StartWeightsData`, `WeightData`, `EntryData`, `LiftPickerData`, `SlotData`, `ConfirmData`, `Finished` |
 | Shared screen parts | `src/scenes/common.ts`, `ConfirmOverlay.ts` | header, back item, weight labels, `clock`, `Scroller` |
 
-Import `src/lift` through its `index.ts`. Scenes read and write the save only through `src/meta`. `Date.now()` is the clock for workouts and rest; `dayNumber()` the clock for attendance. `Math.random()` is fine in presentation (Brick's line picking).
+Besides these, `src/gfx/renderer.ts` (`Renderer`), `src/engine/scene.ts` (`Scene`, `ScenePointer`), `src/ui/menuScene.ts` (`MenuScene`, `UiScene`) and `src/input` (`UiEvent`) are shared by every screen. Change any of them only additively and record it in your ticket's "Contract changes" section.
 
-The arcade scaffold described below (`src/sim`, `src/game`, the stick, `GameEvents`, bots, ads) is unused by the app and is retired by T07; until then, keep it compiling.
-
-## Contracts (the scaffold's)
-
-The contracts are `src/sim/types.ts`, `src/sim/world.ts`, `src/engine/events.ts` (`GameEvents`), `src/gfx/renderer.ts` and `src/game/module.ts`. **Read them; they are short and commented.** Parallel tickets depend on these shapes.
-
-- Change contracts only additively: new optional fields, new events at the end, new functions. Never change an existing payload or constant. Record every change in your ticket's "Contract changes" section.
-- The coordinator may land a contracts-first commit before a wave, so that every ticket in the wave codes against the same shapes.
-
-### `Intent` (`sim/types.ts`)
-One tick of player intent: `x`, `y` (stick/keys vector), `targetX`, `targetY` (mouse: the playfield point to move toward, or null) and `action` (true on the tick of a tap, click or confirm key). The input module writes it; bots and tests write it directly.
-
-### `World` (`sim/world.ts`)
-`tick`, `time`, `rng` (the only randomness in the sim), `events`, `input`, `phase`, `god`, `run` (`seed`, `score`, `lives`, `time`), `nextId()`, plus the game's entities (pools and singletons). `run.time` is the clock that pacing and scripts read, so that the "jump to moment" hook can set it.
-
-### Modules (`game/module.ts`, `game/modules.ts`)
-Every feature is a `GameModule` exported from its folder's `index.ts`: an optional `init(world)` to subscribe to events, `systems` that run each tick, and `layers` that draw. `SIM_MODULES` is the simulation in system order; headless runs use exactly these. `MODULES` adds input in front and presentation (fx, HUD) behind. `createGame()` (`game/game.ts`) is the only place the order is applied and pools are compacted.
-
-**System order** (= module order), as it stands: input → *placeholder (player → spawn → fallers)* → fx → hud. Replace the middle with the real game's order and write it here.
-
-**Draw z:** fx shake −1, background 0, entities 40, player 60, fx 70, stick 90, fx overlay (toasts) 95, HUD 100.
-
-### Who owns which state
-| State | Writer |
-|---|---|
-| `world.input` | input module (or the bot / test) |
-| `world.run.time`, `world.phase` | *placeholder; the director in a real game* |
-| `world.run.score`, `world.run.lives` | *placeholder; the rules module in a real game* |
-| *each pool* | *its module; others spawn through an exported function* |
-
-### `GameEvents` (`engine/events.ts`)
-Modules talk through `world.events`. Generic events in the scaffold: `runStarted`, `scoreChanged`, `lifeLost`, `runOver`, `songRequested`, `sfx { id, x?, pitch? }`, `shake`, `hitstop`, `haptic`, `toast`, `pauseRequested`. The placeholder adds `fallerCaught` and `playerHit`. Dispatch is **synchronous**; release pooled objects with `pool.release()` (compaction happens at the end of the tick). `tests/ids.test.ts` checks every event has an emitter and a listener, and `tests/sim/harness.ts` lists them all (`EVENT_TYPES`): add new events to both.
+Import `src/lift` through its `index.ts`. Scenes read and write the save only through `src/meta`. `Date.now()` is the clock for workouts and rest; `dayNumber()` the clock for attendance. `Math.random()` is fine in presentation (Brick's line picking) and banned in `src/lift` by lint.
 
 ### `Renderer` (`gfx/renderer.ts`)
 `sprite(id, x, y, opts?)`, `rect`, `text(str, x, y, { color, align, shadow, font })`, `circle`, plus `offsetY`, `shakeX/Y`, `width`, `height` and the raw `ctx`. Sprite positions are centers, rounded to whole pixels at draw time. A missing sprite id draws nothing.
 
-### Content as data
-All tunables live in `src/content/*.ts` as typed `const` records, never inside system code. A balance pass should only touch `content/`.
+### Input (`src/input`)
+`main.ts` attaches the one `InputManager` to the canvas. Every Pointer Event reaches the top scene's `onPointer` as a `ScenePointer` in logical buffer px (touch and pen presses are captured so a scroll drag keeps reporting off the canvas). Keys become `UiEvent`s for the top `UiScene`: `confirm` (Enter, Space), `pause` (Esc, P; menus treat it as back) and `nav` (arrows, repeating while held; WASD through `bindWasdNav` in `src/ui/keys.ts`). There is no hover-dependent UI.
 
 ## Rules of the road
 
-- Import only from `engine/`, `sim/`, `gfx/`, `content/`, `platform/`, and another folder's `index.ts`. Never another feature's internals.
-- All sim randomness comes from `world.rng`. `Math.random()` is banned in `src/sim`, `src/game`, `src/content` by lint (`tests/lint-rules.test.ts` proves the rule fires). Presentation code uses its own rng (`createRng(seed + '#fx')`), so drawing can never change the sim.
-- The sim runs without a DOM: nothing under `src/sim`, `src/content` or a module's systems may touch `window`, `document` or a canvas at import time or in `update`. Drawing code only runs from `layers`.
-- Set `prevX/prevY` at the start of your system's tick for anything you move; draw with `lerp(prev, cur, alpha)`.
-- Per-world module state goes in a `WeakMap<World, State>` (or on the world, as a contract change), never in module-level variables: tests build many worlds.
-- Sounds: `world.events.emit('sfx', { id, x })`. Ids are the keys of `SFX` in `src/audio/presets.ts`; an unknown id warns once and is silent, so an id can be emitted before its preset lands.
-- Songs: `world.events.emit('songRequested', { id })` (ids: `src/audio/songs/index.ts`). Song format: one step string per channel (`p1`, `p2`, `tri`, `noise`), notes like `C4`, `.` rest, `-` hold; see `src/audio/songs/theme.ts`.
-- Saves: read and write through `src/meta` (`getSave`, `updateSettings`, `recordRun`…), never storage directly. Every field is normalized on load, so add fields with defaults.
+- Import only from `engine/`, `gfx/`, `content/`, `platform/`, and another folder's `index.ts`. Never another feature's internals.
+- `src/lift` is pure and deterministic: no DOM, time passed in by the caller (`Date.now()`, a day number; `dayNumber()` only defaults to today), no `Math.random()` (lint enforces it; `tests/lint-rules.test.ts` proves the rule fires). Anything random there takes a seeded rng (`src/engine/rng.ts`) as an argument.
+- Tunables live in `src/content/` or beside the engine's data (`src/lift/programs.ts`, `library.ts`), not inside screen code.
+- Sounds: `playSfx(id)` (or `sfx(id)` from `src/ui` for menu sounds). Ids are the keys of `SFX` in `src/audio/presets.ts`; an unknown id warns once and is silent. Songs: `playSong(id)` / `fadeTo(id)` (ids: `src/audio/songs/index.ts`). Song format: one step string per channel (`p1`, `p2`, `tri`, `noise`), notes like `C4`, `.` rest, `-` hold; see `src/audio/songs/theme.ts`. Nothing requests a song yet.
+- Haptics: `platform.haptics.impact(kind)`, only when `getSettings().haptics` is on.
+- Saves: read and write through `src/meta` (`getSave`, `updateSettings`, `saveWorkout`…), never storage directly. Every field is normalized on load and unknown fields are dropped, so add fields with defaults and remove them freely: old saves still load.
 - Menus extend `MenuScene` (`src/ui/menuScene.ts`); scene changes go through `flow` (`src/scenes/flow.ts`) and `later()`.
 
 ## Dev URL flags
 
-Parsed in `src/debug/flags.ts`. Dev builds only, except `?seed`.
+Parsed in `src/debug/flags.ts`. Dev builds only.
 
 | Flag | Effect |
 |---|---|
-| `?debug` | Hitboxes and the perf readout (FPS, ticks/s, sim / render / frame ms, entity and particle counts) |
-| `?perf` | `window.__perf` without drawing anything extra (`?debug` implies it) |
-| `?god` | The player can't be hurt (`world.god`) |
-| `?seed=XXXX` | Seed for the run's RNG (works in production builds too) |
-| `?t=N` | **Jump to moment:** boot straight into a run, `N` seconds in (`flow.launch({ startT })` → `startRun(world, startT)`). Store screenshots and ad capture depend on it; a game with levels adds `?level=` beside it and makes the skip restore whatever a level script would have done by then |
-| `?sandbox` | Boot straight into a run with the feature tickets' test keys live (placeholder: `1` / `2` drop a faller on the player) |
 | `?save=fresh` / `all` / `late` / `asleep` / `lifting` | A throwaway in-memory save (`src/ui/debugSaves.ts`, described in `docs/design.md` → "Dev moments"). The stored save is untouched |
 | `?mute` | Start with audio muted |
-| `?h=480` | Force the logical buffer height (400..520), for HUD layout checks |
+| `?h=480` | Force the logical buffer height (400..520), for layout checks |
 
 ## Dev hooks
 
-On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.ts`, `tools/release/screenshots.mjs`, `tools/ads/capture.mjs` and `tools/autopilot.mjs` rely on these names and shapes.
+On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.ts` and `tools/release/screenshots.mjs` rely on these names and shapes.
 
 | Hook | Shape |
 |---|---|
@@ -180,27 +131,20 @@ On `window` in dev builds (`src/main.ts`). **This is a contract**: `e2e/helpers.
 | `__scene.depth()` | Scenes on the stack |
 | `__scene.items()` | The top menu's items: `{ id, x, y, w, h, cssX, cssY }[]` (buffer px, plus the CSS-px centre to click); `[]` outside menus |
 | `__scene.flow` | The scene router (`flow.home()`, `flow.workout()`…) |
-| `__game.world` | The running `World`, also under a pause or results overlay; `null` in menus |
-| `__game.pause()` | `{ cssX, cssY }`: centre of the HUD pause button |
-| `__perf()` | With `?perf` or `?debug`: the last one-second window (`fps`, `tps`, `sim`, `render`, `frame` ms and maxima), `entities`, `particles`, and `run` (totals since `__perf.reset()`) |
-
-**Bot contract** (`tests/sim/bots.ts`, also loaded in the browser by `tools/autopilot.mjs` via `import('/tests/sim/bots.ts')`, so it must not import Node or Vitest): `Bot { name, god, start(w), decide(w) }`, `idleBot()`, `dodgerBot(skill?)`, `godBot(skill?)`, `SKILLS { novice, typical, expert }`. A bot writes `world.input` in `decide` and draws randomness only from its own rng. The autopilot replaces `input.writeIntent` with a function that calls `bot.decide(world)`.
 
 ## Testing
 
-- Pure logic gets Vitest unit tests beside the source.
-- `createHeadlessGame()` (`src/game/game.ts`) builds a DOM-free game: write `game.world.input`, call `game.step(1/60)`, assert on state and events (`src/game/placeholder/placeholder.test.ts` is the pattern).
-- `tests/sim/harness.ts`: `runSim(seed, bot, seconds, opts?)` plays a run and returns the event log, a determinism hash, the outcome and stats; `createSimWorld(seed)` builds the world as GameScene does. Balance and playthrough tests build on these.
-- `tests/ids.test.ts` audits event, sfx, song and sprite ids across the source.
-- `e2e/smoke.spec.ts`: boots, reaches the title, starts a run by touch, pauses and resumes, reaches results, with no console errors.
+- Pure logic gets Vitest unit tests beside the source; screens put their logic in a pure model file (`workoutView.ts`, `resultsModel.ts`…) and test that.
+- Scripted lifters (`src/lift/bots.ts`, T08) run a program for a simulated year to check progressions, deloads and the streak.
+- `tests/ids.test.ts` audits sfx, song and sprite ids across the source; `tests/lint-rules.test.ts` proves the determinism lint rule fires; `tests/pwa.test.ts` checks the icons and service worker.
+- `e2e/`: Playwright, driven through `window.__scene`.
 
 ## Tools
 
-- `tools/gallery.html`: every palette, font and sprite, plus sections dropped into `tools/sections/` (each calls `registerGallerySection`). Sprites in any `src/**/*.sprites.ts` appear automatically. Any `tools/*.html` page is built and served without config.
+- `tools/gallery.html`: every palette, font and sprite, plus sections dropped into `tools/sections/` (each calls `registerGallerySection`; screens draw themselves there with a crafted save). Sprites in any `src/**/*.sprites.ts` appear automatically. Any `tools/*.html` page is built and served without config.
 - `tools/audio.html`: mixer, every sfx preset with a pitch slider, songs, a voice-limiter stress test.
 - `tools/pwa/`: icons rendered from sprites, the service worker and the Vite plugin that emits both.
-- `tools/release/`: store screenshots, feature graphic, App Store Connect scripts, `ios.sh`, `android.sh`. All read the game's identity from `game.config.json` (`config.mjs`).
-- `tools/ads/`: `capture.mjs <clip>` films a clip from the dev server on a virtual clock (every frame exactly one 60 Hz frame; audio rendered through an `OfflineAudioContext` on the same clock), with the bot playing; clips are in `clips.mjs`. `edit.mjs` cuts clips to the beat of a music bed and exports 9:16, 1:1 and 16:9 (needs `ffmpeg`); `stills.mjs` composes image ads. Run against `npx vite --port 5141` (or set `SHOT_URL`).
+- `tools/release/`: store screenshots, feature graphic, App Store Connect scripts, `ios.sh`, `android.sh`. All read the app's identity from `game.config.json` (`config.mjs`).
 
 ## Deploy
 
