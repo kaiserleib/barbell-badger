@@ -1,5 +1,5 @@
 // Store screenshots from the dev server: `npx vite --port 5141` then
-// `node tools/release/screenshots.mjs [outDir]`. The `?save=` crafted saves and the
+// `node tools/release/screenshots.mjs [outDir]` (SHOT_URL names another server). The `?save=` crafted saves and the
 // `window.__scene` hook only exist in dev builds, which is why this doesn't run against
 // `dist/`. The shots are the five in docs/design.md → "Dev moments".
 import { chromium } from '@playwright/test';
@@ -9,12 +9,19 @@ import process from 'node:process';
 const BASE = process.env.SHOT_URL ?? 'http://localhost:5141';
 const OUT = process.argv[2] ?? 'store/screenshots';
 
-// App Store 6.9" (1290x2796) and Play phone (1080x1920; Play rejects anything taller than 2:1).
+// One set per store slot. The app scales in whole device pixels, so a set's look depends
+// only on its pixel size: the tablet sets are larger, not just relabelled.
 const SIZES = {
+  // App Store 6.9" (1290x2796).
   ios: { width: 430, height: 932 },
+  // Play phone (1080x1920). Play wants 9:16 or 16:9, each side 320 to 3840 px, 2 to 8 shots.
   android: { width: 360, height: 640 },
-  // App Store 13" iPad (2048x2732).
-  ipad: { width: 1024, height: 1366, scale: 2 },
+  // Play 7-inch tablet (1440x2560) and 10-inch tablet (2160x3840): 9:16, each side
+  // 1080 to 7680 px. Play asks for both before it lists the app as fit for tablets.
+  'android-tablet7': { width: 720, height: 1280, scale: 2 },
+  'android-tablet10': { width: 1080, height: 1920, scale: 2 },
+  // App Store 13" iPad (2064x2752).
+  ipad: { width: 1032, height: 1376, scale: 2 },
 };
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,7 +55,17 @@ async function markEverySet(page) {
       touchPoints: p ? [{ x: p.x, y: p.y, id: 1, radiusX: 4, radiusY: 4, force: 1 }] : [],
     });
   await waitFor(page, 'WorkoutScene');
-  const ids = (await scene(page)).items.map((i) => i.id).filter((id) => /^s\d+_\d+$/.test(id));
+  // A tap on a set already marked takes a rep off it, so those are left alone.
+  const marked = await page.evaluate(async () => {
+    const { getSave } = await import('/src/meta/index.ts');
+    const lifts = getSave().progress.workout?.lifts ?? [];
+    return lifts.flatMap((l, li) =>
+      l.sets.flatMap((set, si) => (set.done >= 0 ? [`s${li}_${si}`] : [])),
+    );
+  });
+  const ids = (await scene(page)).items
+    .map((i) => i.id)
+    .filter((id) => /^s\d+_\d+$/.test(id) && !marked.includes(id));
   for (const id of ids) {
     for (let n = 0; n < 20; n++) {
       const list = (await scene(page)).items;

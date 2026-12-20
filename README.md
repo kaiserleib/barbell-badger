@@ -46,6 +46,6 @@ Tap for everything; drag to scroll long lists. On a desktop, click and drag the 
 
 ## Project layout
 
-`docs/design.md` (the app, its programs and numbers), `docs/tech-stack.md` (architecture, contracts, dev flags and hooks), `docs/art-direction.md`, `docs/balance.md` (the lifter bots' year of training on each program) and `docs/mobile.md` (PWA, Capacitor, store release). The progression engine is `src/lift`, the save `src/meta`, Brick `src/coach` and `src/content/brick.ts`, the screens `src/scenes`. The tickets that built it are in `tickets/`. The app's name and ids live in `game.config.json`; draft store text is in `store/listing.md`.
+`docs/design.md` (the app, its programs and numbers), `docs/tech-stack.md` (architecture, contracts, dev flags and hooks), `docs/art-direction.md`, `docs/balance.md` (the lifter bots' year of training on each program) and `docs/mobile.md` (PWA, Capacitor, store release). The progression engine is `src/lift`, the save `src/meta`, Brick `src/coach` and `src/content/brick.ts`, the screens `src/scenes`. The tickets that built it are in `tickets/`. The app's name and ids live in `game.config.json`; the store listing and its forms are in `store/listing.md`.
 
 Pushing to `main` deploys the web build to GitHub Pages.
