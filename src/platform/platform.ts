@@ -54,4 +54,9 @@ export interface Platform {
   readonly orientation: Orientation;
   /** Null where nothing is sold (the web build): every content pack is simply there. */
   readonly store: Store | null;
+  /**
+   * Android only: Back on the home screen puts the app in the background, as Back does at
+   * the root of any Android app. It keeps running, so nothing is lost. Absent elsewhere.
+   */
+  readonly leave?: () => void;
 }

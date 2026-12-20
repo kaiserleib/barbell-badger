@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Barbell Badger</string>
+    <string name="title_activity_main">Barbell Badger</string>
+    <string name="package_name">com.comedy302.barbellbadger</string>
+    <string name="custom_url_scheme">com.comedy302.barbellbadger</string>
+</resources>

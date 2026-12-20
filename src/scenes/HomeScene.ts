@@ -3,6 +3,7 @@
 import { Brick } from '../coach';
 import { CYAN, PINK, WHITE } from '../gfx/palette';
 import type { Renderer } from '../gfx/renderer';
+import { platform } from '../platform';
 import {
   attendanceNow,
   currentProgram,
@@ -175,8 +176,11 @@ export class HomeScene extends MenuScene {
     }
   }
 
-  // Esc does nothing on home: there is nowhere to go back to.
-  protected override back(): void {}
+  // Nowhere to go back to: Esc does nothing, and Android's Back leaves for the launcher
+  // with the app still running (a workout in progress is in the save either way).
+  protected override back(): void {
+    platform.leave?.();
+  }
 
   protected draw(r: Renderer): void {
     const m = this.m;

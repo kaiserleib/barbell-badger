@@ -41,7 +41,7 @@ In a fresh git worktree there is no `node_modules`: run `npm ci` there (or symli
 - **Frame rate:** fixed 60 Hz updates, decoupled from display refresh (60/90/120 Hz). Catch-up capped at 5 steps.
 - **Performance:** keep per-frame drawing free of avoidable allocations. Target: 60 fps on a 2021 mid-range Android phone.
 - **Persistence:** only through `platform.storage` (localStorage on the web, Preferences in the native shell).
-- **Platform services** (`src/platform/`): storage, haptics, lifecycle, orientation and the store sit behind small interfaces with web and Capacitor implementations.
+- **Platform services** (`src/platform/`): storage, haptics, lifecycle, orientation and the store sit behind small interfaces with web and Capacitor implementations. `Platform.leave` (optional, native only; added at stage 7) is what Android's Back does on home.
 
 ## Display & resolution
 

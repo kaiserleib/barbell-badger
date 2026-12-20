@@ -131,7 +131,7 @@ The buffer is 240 wide and 400–520 tall (`r.height`); every number below is bu
 
 ### Home (`HomeScene`, T01)
 
-- Title "BARBELL BADGER": `drawBigText` scale 1, gold bands, y 8, centered. No back arrow; Esc does nothing.
+- Title "BARBELL BADGER": `drawBigText` scale 1, gold bands, y 8, centered. No back arrow; Esc does nothing, and Android's Back puts the app in the background (`platform.leave`).
 - Brick at 2×, feet at (44, 118). Tapping him (item `brick`, 8,46 72×72) says another line of the same mood.
 - Bubble at (86, 40), 146×42, tail on the left 20 px down. The home line is said on enter.
 - Streak band at y 126: on the left "STREAK" (dim) over the streak at scale 3, gold; on the right "WORKOUTS" (dim) over the total at scale 2, cyan. When the streak is 0 after a miss, a dim line under it: "LAST STREAK {lost}".

@@ -23,7 +23,8 @@ export async function createCapacitorPlatform(): Promise<Platform> {
   const hideBars = (): void => void SystemBars.hide().catch(() => {});
   hideBars();
   void App.addListener('resume', hideBars);
-  // Android back: act like Esc (pause in a run, back in menus) instead of closing the app.
+  // Android back: act like Esc (close an overlay, or the screen's back arrow) instead of
+  // closing the app. On home, where Esc has nowhere to go, the scene calls `leave`.
   void App.addListener('backButton', () => {
     for (const type of ['keydown', 'keyup'] as const) {
       window.dispatchEvent(new KeyboardEvent(type, { code: 'Escape', key: 'Escape' }));
@@ -37,5 +38,7 @@ export async function createCapacitorPlatform(): Promise<Platform> {
     lifecycle: new NativeLifecycle(App),
     orientation: new NativeOrientation(ScreenOrientation),
     store: new NativeStore(NativePurchases as unknown as PurchasesApi),
+    // iOS has no such call and rejects; an Esc from an iPad keyboard then does nothing.
+    leave: () => void App.minimizeApp().catch(() => {}),
   };
 }

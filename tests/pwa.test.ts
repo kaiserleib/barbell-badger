@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import game from '../game.config.json';
 import { inflateSync } from 'node:zlib';
@@ -97,9 +98,138 @@ describe('identity', () => {
     expect(game.site.endsWith(`/${game.slug}/`)).toBe(true);
   });
 
-  it('keeps the Apple team id out of the repo', () => {
-    // Game repos are public. The team id lives in .env.local (APPLE_TEAM_ID).
+  it('holds no private values in any tracked file', () => {
+    // The repository is public. The Apple team id lives in .env.local (APPLE_TEAM_ID),
+    // the upload key's password in android/local.properties, and the one contact address
+    // is on the privacy page.
     expect(Object.keys(game)).not.toContain('appleTeamId');
+    const tracked = execSync('git ls-files', { encoding: 'utf8' })
+      .split('\n')
+      .filter((f) => f && f !== 'package-lock.json');
+    expect(tracked.length).toBeGreaterThan(50);
+    expect(tracked).not.toContain('.env.local');
+    expect(tracked).not.toContain('android/local.properties');
+    expect(tracked.filter((f) => /\.(jks|keystore|p8|p12|mobileprovision)$/.test(f))).toEqual([]);
+    const address = /[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)*\.[a-z]{2,}\b/i;
+    // An id written out beside the words, or assigned to one of the names it goes by.
+    const teamId =
+      /[Tt]eam[ _-]?[Ii][Dd]\W{1,4}[A-Z0-9]{10}\b|(DEVELOPMENT_TEAM|APPLE_TEAM_ID|teamID)\W{1,12}[A-Z0-9]{10}\b/;
+    const password = /RELEASE_(STORE|KEY)_PASSWORD\s*=\s*\S/;
+    // The patterns do catch the real thing (assembled here so this file stays clean).
+    expect(address.test(['someone', 'example.com'].join('@'))).toBe(true);
+    expect(teamId.test(`DEVELOPMENT_TEAM = ${'A1B2C'.repeat(2)};`)).toBe(true);
+    expect(password.test(`RELEASE_STORE_${'PASSWORD'}=x`)).toBe(true);
+    for (const file of tracked) {
+      let text: string;
+      try {
+        text = readFileSync(file, 'utf8');
+      } catch {
+        continue; // deleted in the working tree
+      }
+      // An asset catalog names its retina images `AppIcon-512@2x.png`: not an address.
+      const prose = text.replace(/@[23]x\.png/g, '');
+      if (file !== 'public/privacy.html') expect(address.exec(prose)?.[0], file).toBeUndefined();
+      expect(teamId.exec(text)?.[0], file).toBeUndefined();
+      expect(password.exec(text)?.[0], file).toBeUndefined();
+    }
+  });
+});
+
+describe('the native projects', () => {
+  const flat = (file: string): string => readFileSync(file, 'utf8').replace(/\s+/g, ' ');
+  const version = (JSON.parse(readFileSync('package.json', 'utf8')) as { version: string }).version;
+
+  it('nothing in the app talks to a network', () => {
+    const files = execSync('git ls-files src', { encoding: 'utf8' })
+      .split('\n')
+      .filter((f) => f.endsWith('.ts') && !f.endsWith('.test.ts'));
+    expect(files.length).toBeGreaterThan(80);
+    const net = /\bfetch\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|importScripts/;
+    for (const file of files) {
+      let text: string;
+      try {
+        text = readFileSync(file, 'utf8');
+      } catch {
+        continue; // deleted in the working tree
+      }
+      expect(net.exec(text)?.[0], file).toBeUndefined();
+    }
+  });
+
+  it('nothing is sold: the purchases plugin stays out of both shells', () => {
+    const cap = readFileSync('capacitor.config.ts', 'utf8');
+    expect(cap).toMatch(/includePlugins: \[[^\]]*\]/);
+    expect(/includePlugins: \[([^\]]*)\]/.exec(cap)?.[1]).not.toMatch(/purchases/);
+    expect(readFileSync('android/app/capacitor.build.gradle', 'utf8')).not.toMatch(/purchases/);
+    expect(readFileSync('ios/App/CapApp-SPM/Package.swift', 'utf8')).not.toMatch(/purchases/i);
+  });
+
+  it('the release tools and the iOS project file the app under Health & Fitness', () => {
+    const tool = readFileSync('tools/release/asc-listing.mjs', 'utf8');
+    expect(tool).toContain("primaryCategory: cat('HEALTH_AND_FITNESS')");
+    const plist = flat('ios/App/App/Info.plist');
+    expect(plist).toContain('<string>public.app-category.healthcare-fitness</string>');
+    expect(plist).toContain(`<key>CFBundleDisplayName</key> <string>${game.name}</string>`);
+    expect(plist).toMatch(/<key>ITSAppUsesNonExemptEncryption<\/key> <false\/>/);
+    expect(plist).toMatch(/<key>UIStatusBarHidden<\/key> <true\/>/);
+    // No permissions, no HealthKit, and iPad may rotate and share the screen.
+    expect(plist).not.toMatch(/UsageDescription|UIRequiresFullScreen|[Hh]ealth[Kk]it/);
+    // Portrait only on iPhone; all four on iPad.
+    expect(
+      /<key>UISupportedInterfaceOrientations<\/key> <array>(.*?)<\/array>/.exec(plist)?.[1]?.trim(),
+    ).toBe('<string>UIInterfaceOrientationPortrait</string>');
+    expect(
+      /<key>UISupportedInterfaceOrientations~ipad<\/key> <array>(.*?)<\/array>/
+        .exec(plist)?.[1]
+        ?.match(/<string>/g)?.length,
+    ).toBe(4);
+    const project = readFileSync('ios/App/App.xcodeproj/project.pbxproj', 'utf8');
+    expect(project).toContain(`MARKETING_VERSION = ${version};`);
+    expect(project).toContain(`PRODUCT_BUNDLE_IDENTIFIER = ${game.bundleId};`);
+    expect(project).toContain('TARGETED_DEVICE_FAMILY = "1,2";');
+    expect(project).toContain('PrivacyInfo.xcprivacy in Resources');
+    expect(project).not.toMatch(/DEVELOPMENT_TEAM|HealthKit/);
+    const privacy = flat('ios/App/App/PrivacyInfo.xcprivacy');
+    expect(privacy).toMatch(/<key>NSPrivacyTracking<\/key> <false\/>/);
+    expect(privacy).toMatch(/<key>NSPrivacyCollectedDataTypes<\/key> <array\/>/);
+  });
+
+  it('the Android project carries the same identity, and nothing it does not need', () => {
+    const gradle = readFileSync('android/app/build.gradle', 'utf8');
+    expect(gradle).toContain(`applicationId "${game.bundleId}"`);
+    expect(gradle).toContain(`versionName "${version}"`);
+    // Secrets come from local.properties or the environment, never from this file.
+    expect(gradle).not.toMatch(/(storePassword|keyPassword)\s+['"]/);
+    expect(readFileSync('android/app/src/main/res/values/strings.xml', 'utf8')).toContain(
+      `<string name="app_name">${game.name}</string>`,
+    );
+    const manifest = readFileSync('android/app/src/main/AndroidManifest.xml', 'utf8');
+    expect(manifest).toContain('android:screenOrientation="portrait"');
+    // The log stays out of Google's cloud backup (public/privacy.html).
+    expect(manifest).toContain('android:allowBackup="false"');
+    // VIBRATE comes in from the haptics plugin's own manifest; nothing else is asked for.
+    expect(manifest.match(/<uses-permission[^>]*>/g)).toEqual([
+      '<uses-permission android:name="android.permission.INTERNET" />',
+    ]);
+    expect(manifest).not.toMatch(/health/i);
+    // The strip beside a camera cutout is the window: black, like the page around the canvas.
+    expect(readFileSync('android/app/src/main/res/values/colors.xml', 'utf8')).toContain(
+      '<color name="windowBackground">#000000</color>',
+    );
+  });
+
+  it('the privacy page says what the build does', () => {
+    const page = flat('public/privacy.html');
+    for (const phrase of [
+      'no accounts, no sign-in, no ads, no analytics and no tracking',
+      'saved on your device only',
+      'RESET PROGRESS',
+      "left out of Google's cloud backup",
+      'ask for no permissions',
+    ])
+      expect(page, phrase).toContain(phrase);
+    // The app has the button the page and the review notes name.
+    expect(readFileSync('src/scenes/SettingsOverlay.ts', 'utf8')).toContain("'PRIVACY POLICY'");
   });
 });
 
