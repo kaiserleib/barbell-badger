@@ -235,7 +235,7 @@ export class StartWeightsScene extends MenuScene {
 
   /**
    * SAVE on the program already running changes only the weights: the day rotation, fail
-   * counts, the 5/3/1 week and any workout in progress stay. The workout's sets on a changed
+   * counts, the 4-week wave week and any workout in progress stay. The workout's sets on a changed
    * track are prescribed again from the new weight, marks kept, as the weight overlay does.
    */
   private saveWeights(p: Program): void {

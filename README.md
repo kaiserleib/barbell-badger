@@ -8,10 +8,10 @@ Your coach is Brick, a pixel-art badger in a red sweatband. He counts your strea
 
 | Program | Days a week | How it progresses |
 |---|---|---|
-| 5×5 A/B | 3 | Workout A (squat, bench, row) and B (squat, overhead press, deadlift). Every rep made adds 5 lb next time (10 lb on the deadlift); three misses in a row deload 10%. |
-| Madcow 5×5 | 3 | Heavy, light and medium days with ramping sets. The top set climbs each week, and Friday's triple can set it higher; two failed weeks deload 10%. |
-| 5/3/1 | 4 | One main lift a day on a four-week wave of training-max percentages, the last set as many reps as possible. Each cycle the training max goes up 5 lb (upper body) or 10 lb (lower), or down 10% if a last set fell short. |
-| 5/3/1 + 5×10 | 4 | As 5/3/1, plus five sets of ten of the same lift at 50% of the training max. |
+| 5×5 Linear | 3 | Workout A (squat, bench, row) and B (squat, overhead press, deadlift). Every rep made adds 5 lb next time (10 lb on the deadlift); three misses in a row deload 10%. |
+| Angry Bovine | 3 | Heavy, light and medium days with ramping sets. The top set climbs each week, and Friday's triple can set it higher; two failed weeks deload 10%. |
+| 4-Week Wave | 4 | One main lift a day on a four-week wave of training-max percentages, the last set as many reps as possible. Each cycle the training max goes up 5 lb (upper body) or 10 lb (lower), or down 10% if a last set fell short. |
+| 4-Week Wave + 5×10 | 4 | As the 4-week wave, plus five sets of ten of the same lift at 50% of the training max. |
 | Custom | 1 to 6 | Your own days, built on the phone from a library of 43 lifts (barbell, dumbbell, bodyweight, machine, cable): sets, a fixed rep target or a range such as 3×8–12, and an increment. Ranges use double progression. |
 
 Starting weights are asked for once, when you pick a program. Pounds by default, kilograms in settings, with the bar and the smallest plate adjustable. Tap a lift's weight in a workout to change it for today or from now on, with the plates to load on each side. Marking a set starts the rest clock; easy, hard and failed-set rests are set in settings.

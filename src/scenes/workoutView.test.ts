@@ -62,7 +62,7 @@ describe('layoutWorkout', () => {
     expect(l.contentH).toBe(LIST_PAD + 183);
   });
 
-  it('Madcow medium day: six sets of differing weights each', () => {
+  it('Angry Bovine medium day: six sets of differing weights each', () => {
     const w = day(MADCOW, 2);
     expect(w.lifts.every((x) => x.sets.length === 6)).toBe(true);
     const l = layoutWorkout(w);
@@ -71,7 +71,7 @@ describe('layoutWorkout', () => {
     expect(l.contentH).toBe(LIST_PAD + 213);
   });
 
-  it('5/3/1 BBB day: the wave shows weights, the 5×10 does not', () => {
+  it('4-Week Wave + 5Ã10 day: the wave shows weights, the 5×10 does not', () => {
     const l = layoutWorkout(day(FIVE_THREE_ONE_BBB, 0));
     expect(l.blocks.map((b) => b.height)).toEqual([71, 61]);
     expect(l.blocks.map((b) => b.showWeights)).toEqual([true, false]);
@@ -97,9 +97,9 @@ describe('schemeLine', () => {
   });
   it('wave by week, deload in week 4', () => {
     const s = { kind: 'wave', weeks: WAVE } as const;
-    expect(schemeLine(s, 0)).toBe('WEEK 1: 5/5/5+');
-    expect(schemeLine(s, 1)).toBe('WEEK 2: 3/3/3+');
-    expect(schemeLine(s, 2)).toBe('WEEK 3: 5/3/1+');
+    expect(schemeLine(s, 0)).toBe('WEEK 1: 5, 5, 5+');
+    expect(schemeLine(s, 1)).toBe('WEEK 2: 3, 3, 3+');
+    expect(schemeLine(s, 2)).toBe('WEEK 3: 5, 3, 1+');
     expect(schemeLine(s, 3)).toBe('WEEK 4: DELOAD');
   });
   it('ramp, with runs of reps when they differ', () => {

@@ -25,14 +25,14 @@ registerGallerySection('Programs', (root, g) => {
     { name: 'Program · all (5×5 current)', save: 'all', h: 400, make: () => new ProgramScene() },
     { name: 'Program · fresh · h520', save: 'fresh', h: 520, make: () => new ProgramScene() },
     {
-      name: 'Start weights · fresh · 5/3/1',
+      name: 'Start weights · fresh · the 4-week wave',
       save: 'fresh',
       h: 400,
       make: () => new StartWeightsScene(),
       data: { program: '531' },
     },
     {
-      name: 'Start weights · fresh · Madcow',
+      name: 'Start weights · fresh · Angry Bovine',
       save: 'fresh',
       h: 400,
       make: () => new StartWeightsScene(),

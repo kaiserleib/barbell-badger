@@ -195,7 +195,7 @@ describe('program screens (headless)', () => {
   });
   afterEach(() => resetSaveForTests());
 
-  it('fresh: lists four built-ins and custom; 5/3/1 takes four training maxes; START sets it up', async () => {
+  it('fresh: lists four built-ins and custom; the 4-week wave takes four training maxes; START sets it up', async () => {
     const { ProgramScene, StartWeightsScene } = await screens();
     useMemorySave(debugSave('fresh'));
     const list = open(new ProgramScene());

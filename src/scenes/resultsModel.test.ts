@@ -174,7 +174,7 @@ describe('changeLines', () => {
     expect(states.squat?.weight).toBe(55);
   });
 
-  it("Madcow's light day lists squat with no change, so it isn't a line", () => {
+  it("Angry Bovine's light day lists squat with no change, so it isn't a line", () => {
     const states = startStates(MADCOW, GEAR);
     const w = startWorkout(MADCOW, 1, states, GEAR, 0);
     w.lifts.forEach((l) => l.sets.forEach((s) => (s.done = s.reps)));

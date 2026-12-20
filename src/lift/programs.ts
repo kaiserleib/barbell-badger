@@ -20,7 +20,7 @@ const p = (pct: number, reps: number, amrap = false): PctSet =>
 
 export const FIVE_BY_FIVE: Program = {
   id: '5x5',
-  name: '5×5 A/B',
+  name: '5×5 LINEAR',
   blurb: 'THREE DAYS A WEEK. GO UP A STEP\nEVERY TIME YOU GET ALL 25.',
   perWeek: 3,
   tracks: [
@@ -53,7 +53,7 @@ function ramp(lift: string, sets: PctSet[], rule: Rule): Slot {
 
 export const MADCOW: Program = {
   id: 'madcow',
-  name: 'MADCOW 5×5',
+  name: 'ANGRY BOVINE',
   blurb: 'RAMPING SETS, HEAVY-LIGHT-MEDIUM.\nA NEW TOP SET EVERY WEEK.',
   perWeek: 3,
   tracks: [
@@ -87,7 +87,7 @@ export const MADCOW: Program = {
   ],
 };
 
-/** Weeks 1 to 4 of a 5/3/1 wave, as shares of the training max. */
+/** Weeks 1 to 4 of a 4-week wave, as shares of the training max. */
 export const WAVE: PctSet[][] = [
   [p(0.65, 5), p(0.75, 5), p(0.85, 5, true)],
   [p(0.7, 3), p(0.8, 3), p(0.9, 3, true)],
@@ -117,7 +117,7 @@ const TM_TRACKS: Track[] = [
 
 export const FIVE_THREE_ONE: Program = {
   id: '531',
-  name: '5/3/1',
+  name: '4-WEEK WAVE',
   blurb: 'FOUR DAYS, FOUR-WEEK WAVES OFF A\nTRAINING MAX. LAST SET: ALL YOU GOT.',
   perWeek: 4,
   tracks: TM_TRACKS,
@@ -131,7 +131,7 @@ export const FIVE_THREE_ONE: Program = {
 
 export const FIVE_THREE_ONE_BBB: Program = {
   id: '531bbb',
-  name: '5/3/1 + 5×10',
+  name: '4-WEEK WAVE + 5×10',
   blurb: 'THE SAME WAVES, THEN FIVE SETS\nOF TEN AT HALF THE TRAINING MAX.',
   perWeek: 4,
   tracks: TM_TRACKS,

@@ -165,7 +165,7 @@ describe('balance targets (docs/design.md → "Balance")', () => {
   }
 
   for (const gear of [LB_GEAR, KG_GEAR]) {
-    it(`4. on Madcow a lifter who makes everything raises every top set every week (${gear.unit})`, () => {
+    it(`4. on Angry Bovine a lifter who makes everything raises every top set every week (${gear.unit})`, () => {
       const r = run(MADCOW, 'perfect', gear);
       let prev: Record<string, number> = {};
       for (const t of MADCOW.tracks) prev[t.id] = r.start[t.id]?.weight ?? 0;
@@ -234,7 +234,7 @@ describe('engine invariants under the bots', () => {
         expect(b.sessions.map((s) => s.changes.map((c) => c.kind))).toEqual(
           a.sessions.map((s) => s.changes.map((c) => c.kind)),
         );
-        // Madcow's next top is 102.5% of the last, rounded in each unit: allow a few steps.
+        // Angry Bovine's next top is 102.5% of the last, rounded in each unit: allow a few steps.
         const slack = p.id === 'madcow' ? 3 : 0;
         for (let i = 0; i < a.weeks.length; i++)
           for (const t of p.tracks) {
@@ -247,7 +247,7 @@ describe('engine invariants under the bots', () => {
     }
 
   for (const p of [FIVE_THREE_ONE, FIVE_THREE_ONE_BBB])
-    it(`5/3/1 count advances once per lift session on ${p.id}`, () => {
+    it(`the 4-week wave count advances once per lift session on ${p.id}`, () => {
       for (const lifter of Object.keys(MAKERS)) {
         const r = run(p, lifter);
         for (const s of r.sessions) {
@@ -264,7 +264,7 @@ describe('engine invariants under the bots', () => {
       }
     });
 
-  it('a Madcow light day never moves the squat, and the heavy day moves nothing', () => {
+  it('an Angry Bovine light day never moves the squat, and the heavy day moves nothing', () => {
     for (const lifter of Object.keys(MAKERS))
       for (const gear of [LB_GEAR, KG_GEAR]) {
         const r = run(MADCOW, lifter, gear);

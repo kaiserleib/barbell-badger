@@ -25,13 +25,13 @@ Barbell Badger
 Lift log with a badger coach
 
 ## Short description (Play) [80]
-A barbell log for 5×5, Madcow and 5/3/1, with a badger who keeps your streak.
+A barbell log for 5×5 and wave programs, with a badger who keeps your streak.
 
 ## Promotional text (App Store) [170]
 Tap a circle when you finish a set. Barbell Badger works out every weight, moves your program on after each workout, and keeps your streak. No account, no subscription.
 
 ## Keywords (App Store) [100]
-5x5,madcow,531,strength,weightlifting,powerlifting,gym,log,tracker,squat,deadlift,bench,offline
+5x5,strength,weightlifting,powerlifting,gym,log,tracker,squat,deadlift,bench,offline,barbell,lifting
 
 ## Description [4000]
 Barbell Badger is a barbell workout log with a coach who keeps score. It opens on today's workout. Each lift is a row of circles, one per set: tap a circle when you finish the set, tap again if you came up a rep short. The rest clock starts on its own.
@@ -39,10 +39,10 @@ Barbell Badger is a barbell workout log with a coach who keeps score. It opens o
 YOUR PROGRAM, WORKED OUT FOR YOU
 Pick a program and enter your starting weights once. Barbell Badger works out the weight for every set and, after each workout, moves your weights on by that program's rules, including deloads when you stall.
 
-- 5×5 A/B: squat every workout, alternating bench and row with overhead press and deadlift.
-- Madcow 5×5: heavy, light and medium days with ramping sets and weekly progress.
-- 5/3/1: four-week training-max waves with an as-many-reps-as-possible last set.
-- 5/3/1 + 5×10: the same, with five sets of ten afterwards.
+- 5×5 Linear: squat every workout, alternating bench and row with overhead press and deadlift.
+- Angry Bovine: heavy, light and medium days with ramping sets and weekly progress.
+- 4-Week Wave: four-week training-max waves with an as-many-reps-as-possible last set.
+- 4-Week Wave + 5×10: the same, with five sets of ten afterwards.
 - Custom: build your own days from 43 lifts (barbell, dumbbell, bodyweight, machine and cable), with fixed reps or rep ranges.
 
 MEET BRICK
@@ -66,7 +66,7 @@ First release.
 ## Review notes (App Store)
 Purpose and audience: a workout log for adults who train with a barbell. The user follows a strength program (or builds their own), marks each set as it is done, and the app calculates the next workout's weights. The badger mascot comments on how regularly they train. The app gives no medical advice and makes no health claims.
 
-Access: no account, login or setup, so there are no demo credentials. Nothing needs a network connection. Launch the app, tap PICK A PROGRAM, choose 5×5 A/B, tap START to accept the suggested starting weights (or tap a weight's number to type one on the number pad), then START on the home screen. Tap the circles to mark sets and FINISH to see the results screen with next time's weights. HISTORY on the home screen lists finished workouts.
+Access: no account, login or setup, so there are no demo credentials. Nothing needs a network connection. Launch the app, tap PICK A PROGRAM, choose 5×5 LINEAR, tap START to accept the suggested starting weights (or tap a weight's number to type one on the number pad), then START on the home screen. Tap the circles to mark sets and FINISH to see the results screen with next time's weights. HISTORY on the home screen lists finished workouts.
 
 Purchases: none. The app is free with no in-app purchases or subscriptions, and shows no ads.
 
@@ -110,11 +110,11 @@ The listing, the screenshots and any ad for this app describe a log and a calcul
 ## Claims checked against the build
 | The listing says | Where it is true |
 |---|---|
-| 5×5 A/B, Madcow 5×5, 5/3/1, 5/3/1 + 5×10, Custom | `BUILT_IN` in `src/lift/programs.ts` (ids `5x5`, `madcow`, `531`, `531bbb`) plus the custom program; all five were on the program screen in the Android emulator |
+| 5×5 Linear, Angry Bovine, 4-Week Wave, 4-Week Wave + 5×10, Custom | `BUILT_IN` in `src/lift/programs.ts` plus the custom program; all five were on the program screen in the Android emulator (under their earlier names; see Content rights) |
 | 43 lifts: barbell, dumbbell, bodyweight, machine and cable | `LIFTS` in `src/lift/library.ts`: 43 entries (19 barbell, 8 dumbbell, 8 bodyweight, 4 machine, 4 cable) |
 | Fixed reps or rep ranges | `src/lift/custom.ts`: a slot with `max > min` is a range |
 | Deloads when you stall | the `linear`, `advance` and `cycle` rules in `src/lift/programs.ts` each carry a `deload` |
-| An as-many-reps-as-possible last set | the `amrap` sets of the 5/3/1 waves |
+| An as-many-reps-as-possible last set | the `amrap` sets of the 4-Week Wave programs |
 | Tap again if a rep short; the rest clock starts on its own | `tapOutcome` in `src/scenes/workoutView.ts`; seen in the emulator |
 | Today only or from now on; a number pad; plates per side | `WeightOverlay` (TODAY ONLY / FROM NOW ON, `plateText`), `NumPadOverlay`; the number pad was used in the emulator and the simulator |
 | Pounds or kilograms, bar weight, smallest plate | Settings: UNITS, BAR (15, 25, 33, 35 or 45 lb; 10, 15 or 20 kg), SMALLEST PLATE |
@@ -190,7 +190,7 @@ Every Capacitor package in `package.json`, and what it does:
 The app uses no encryption of its own and makes no network connections. `ITSAppUsesNonExemptEncryption` is `false` in Info.plist, so App Store Connect does not ask at upload. If it asks anyway: the app uses no non-exempt encryption.
 
 ## Content rights
-All text, art, music and sound are original to 302 Comedy LLC; the art and sound are generated in code. `asc-listing.mjs` answers "does not use third-party content". The built-in programs are set-and-rep schemes described in the app's own words. **For the owner to weigh:** "5/3/1" and "Madcow" are the names lifters know two published programs by. The app claims no affiliation and copies no text, but a name can be objected to by its author; if that ever happens, the names live in one file (`src/lift/programs.ts`) and in this listing.
+All text, art, music and sound are original to 302 Comedy LLC; the art and sound are generated in code. `asc-listing.mjs` answers "does not use third-party content". The built-in programs are set-and-rep schemes described in the app's own words, under the app's own names: 5×5 LINEAR, ANGRY BOVINE, 4-WEEK WAVE and 4-WEEK WAVE + 5×10. The names were changed on 2026-12-20 at the owner's instruction, before any release, and no third-party program names are used in the app or in this listing. The internal program ids in saves and code were left as they were and are never shown.
 
 ## Screenshots
 `node tools/release/screenshots.mjs` (against `npx vite --port 5141`, or `SHOT_URL` for another server) writes one folder per store slot under `store/screenshots/` (gitignored):
@@ -238,7 +238,7 @@ Everything the Play Console asks for, in the order it asks. The text fields are 
 | Video | None |
 
 ### Release notes for 1.0.0 [500]
-First release. A barbell workout log with a badger coach: pick 5×5, Madcow 5×5, 5/3/1 or your own program, tap a circle for each set, and the app works out next time's weights. No account, no ads, and your log never leaves your phone.
+First release. A barbell workout log with a badger coach: pick 5×5 Linear, Angry Bovine, 4-Week Wave or your own program, tap a circle for each set, and the app works out next time's weights. No account, no ads, and your log never leaves your phone.
 
 ### Pricing and distribution
 | Question | Answer |

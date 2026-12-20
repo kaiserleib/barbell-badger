@@ -16,24 +16,24 @@ Days: 3 a week on Monday, Wednesday and Friday; 4 a week on Monday, Tuesday, Thu
 
 ## What the runs show
 
-**The targets hold.** A perfect 5×5 squat goes up 5 lb every workout (45 to 820 lb on the 156th workout); the 5/3/1 squat TM climbs 10 lb a cycle, 185 to 315 lb; every Madcow top set rises at least 5 lb (2.5 kg) every week; the skipper's streak drops to 0 in each skipped week and restarts at 1, with no deload; the realistic 5×5 lifter deloads only on the third miss in a row, by 10% rounded, and stays within 15% of its true 5-rep max (14% below at worst).
+**The targets hold.** A perfect 5×5 squat goes up 5 lb every workout (45 to 820 lb on the 156th workout); the 4-week wave squat TM climbs 10 lb a cycle, 185 to 315 lb; every Angry Bovine top set rises at least 5 lb (2.5 kg) every week; the skipper's streak drops to 0 in each skipped week and restarts at 1, with no deload; the realistic 5×5 lifter deloads only on the third miss in a row, by 10% rounded, and stays within 15% of its true 5-rep max (14% below at worst).
 
 **No engine bug turned up.** Everything below is about the programs or the model, not the engine's arithmetic.
 
 **Surprises worth a decision:**
 
-- **Kilograms progress about 10% faster than pounds.** The engine halves pound increments for kilograms (5 lb ↔ 2.5 kg), but 2.5 kg is 5.5 lb. A perfect 5×5 squat ends the year at 410 kg (904 lb) against 825 lb. Starting weights are converted at the true ratio, so the gap is all in the increments. The kg runs mirror the lb runs step for step (the same ups, holds and deloads, the same number of increments; Madcow within 3 steps, from rounding 102.5% in each unit), just not in converted weight.
-- **Madcow never checks the Monday top set.** The heavy day's slots use the `none` rule, so only Friday's triple at 102.5% (and Wednesday's press and deadlift) can stall a track. The realistic lifter misses Monday's top five in about half its heavy days, yet the top keeps climbing until the triple fails, ending up to 7% over its true 5-rep max. In Madcow as lifters run it, a missed Monday top set is the usual sign to reset. `docs/design.md` lists the heavy day without `none` while `src/lift/programs.ts` gives it `none`; which is meant should be settled (a follow-up, not changed here).
+- **Kilograms progress about 10% faster than pounds.** The engine halves pound increments for kilograms (5 lb ↔ 2.5 kg), but 2.5 kg is 5.5 lb. A perfect 5×5 squat ends the year at 410 kg (904 lb) against 825 lb. Starting weights are converted at the true ratio, so the gap is all in the increments. The kg runs mirror the lb runs step for step (the same ups, holds and deloads, the same number of increments; Angry Bovine within 3 steps, from rounding 102.5% in each unit), just not in converted weight.
+- **Angry Bovine never checks the Monday top set.** The heavy day's slots use the `none` rule, so only Friday's triple at 102.5% (and Wednesday's press and deadlift) can stall a track. The realistic lifter misses Monday's top five in about half its heavy days, yet the top keeps climbing until the triple fails, ending up to 7% over its true 5-rep max. In Angry Bovine as lifters run it, a missed Monday top set is the usual sign to reset. `docs/design.md` lists the heavy day without `none` while `src/lift/programs.ts` gives it `none`; which is meant should be settled (a follow-up, not changed here).
 - **A 10% deload on a light weight is one plate step, or nothing.** Under about 75 lb, 10% rounds to 5 lb, and at the bar it rounds to no change. The realistic 5×5 squat, trained every workout, stalls, drops 5 or 10 lb and climbs back in a loop of five or six workouts: 30 deloads in a year (32 in kg).
-- **The realistic lifter never misses on 5/3/1.** Its true max is the start × 1.4, so the default training maxes sit near 60% of its one-rep max, and it beats every AMRAP minimum all year: its rows match the perfect lifter's. A lifter who starts with too high a TM (tried by hand at 110% of the one-rep max) fails the first wave's AMRAPs and drops 10% after the cycle, as designed.
+- **The realistic lifter never misses on the 4-week wave.** Its true max is the start × 1.4, so the default training maxes sit near 60% of its one-rep max, and it beats every AMRAP minimum all year: its rows match the perfect lifter's. A lifter who starts with too high a TM (tried by hand at 110% of the one-rep max) fails the first wave's AMRAPs and drops 10% after the cycle, as designed.
 - **Perfect linear progression is fantasy by design.** The perfect 5×5 lifter squats 825 lb after a year, and the skipper, who loses a quarter of its workouts, still ends at 630 lb. Nothing in the engine caps it; the realistic runs are the useful ones.
-- **On 5/3/1, `short` is set by any missed set, not only the AMRAP** (`src/lift/engine.ts`, `cycle`). The design says an AMRAP below its minimum. It makes no difference to these lifters (a lifter who misses an earlier set misses the AMRAP too), but the code and the design word it differently.
+- **On the 4-week wave, `short` is set by any missed set, not only the AMRAP** (`src/lift/engine.ts`, `cycle`). The design says an AMRAP below its minimum. It makes no difference to these lifters (a lifter who misses an earlier set misses the AMRAP too), but the code and the design word it differently.
 
 ## Tables
 
 <!-- balance:begin (generated by tools/balance.mjs) -->
 
-### 5×5 A/B (`5x5`), lb
+### 5×5 LINEAR (`5x5`), lb
 
 | Lifter | Lift | Start | Wk 12 | Wk 26 | Wk 52 | Deloads |
 |---|---|---:|---:|---:|---:|---:|
@@ -57,7 +57,7 @@ Days: 3 a week on Monday, Wednesday and Friday; 4 a week on Monday, Tuesday, Thu
 - realistic: 156 workouts, 287 missed slots, longest streak 156.
 - skipper: 117 workouts, 0 missed slots, longest streak 9.
 
-### MADCOW 5×5 (`madcow`), lb
+### ANGRY BOVINE (`madcow`), lb
 
 | Lifter | Lift | Start | Wk 12 | Wk 26 | Wk 52 | Deloads |
 |---|---|---:|---:|---:|---:|---:|
@@ -81,7 +81,7 @@ Days: 3 a week on Monday, Wednesday and Friday; 4 a week on Monday, Tuesday, Thu
 - realistic: 156 workouts, 63 missed slots, longest streak 156.
 - skipper: 117 workouts, 0 missed slots, longest streak 9.
 
-### 5/3/1 (`531`), lb
+### 4-WEEK WAVE (`531`), lb
 
 | Lifter | Lift | Start | Wk 12 | Wk 26 | Wk 52 | Deloads |
 |---|---|---:|---:|---:|---:|---:|
@@ -102,7 +102,7 @@ Days: 3 a week on Monday, Wednesday and Friday; 4 a week on Monday, Tuesday, Thu
 - realistic: 208 workouts, 0 missed slots, longest streak 208.
 - skipper: 156 workouts, 0 missed slots, longest streak 12.
 
-### 5/3/1 + 5×10 (`531bbb`), lb
+### 4-WEEK WAVE + 5×10 (`531bbb`), lb
 
 | Lifter | Lift | Start | Wk 12 | Wk 26 | Wk 52 | Deloads |
 |---|---|---:|---:|---:|---:|---:|
@@ -123,7 +123,7 @@ Days: 3 a week on Monday, Wednesday and Friday; 4 a week on Monday, Tuesday, Thu
 - realistic: 208 workouts, 0 missed slots, longest streak 208.
 - skipper: 156 workouts, 0 missed slots, longest streak 12.
 
-### 5×5 A/B (`5x5`), kg
+### 5×5 LINEAR (`5x5`), kg
 
 | Lifter | Lift | Start | Wk 12 | Wk 26 | Wk 52 | Deloads |
 |---|---|---:|---:|---:|---:|---:|
@@ -147,7 +147,7 @@ Days: 3 a week on Monday, Wednesday and Friday; 4 a week on Monday, Tuesday, Thu
 - realistic: 156 workouts, 307 missed slots, longest streak 156.
 - skipper: 117 workouts, 0 missed slots, longest streak 9.
 
-### MADCOW 5×5 (`madcow`), kg
+### ANGRY BOVINE (`madcow`), kg
 
 | Lifter | Lift | Start | Wk 12 | Wk 26 | Wk 52 | Deloads |
 |---|---|---:|---:|---:|---:|---:|
@@ -171,7 +171,7 @@ Days: 3 a week on Monday, Wednesday and Friday; 4 a week on Monday, Tuesday, Thu
 - realistic: 156 workouts, 67 missed slots, longest streak 156.
 - skipper: 117 workouts, 0 missed slots, longest streak 9.
 
-### 5/3/1 (`531`), kg
+### 4-WEEK WAVE (`531`), kg
 
 | Lifter | Lift | Start | Wk 12 | Wk 26 | Wk 52 | Deloads |
 |---|---|---:|---:|---:|---:|---:|
@@ -192,7 +192,7 @@ Days: 3 a week on Monday, Wednesday and Friday; 4 a week on Monday, Tuesday, Thu
 - realistic: 208 workouts, 0 missed slots, longest streak 208.
 - skipper: 156 workouts, 0 missed slots, longest streak 12.
 
-### 5/3/1 + 5×10 (`531bbb`), kg
+### 4-WEEK WAVE + 5×10 (`531bbb`), kg
 
 | Lifter | Lift | Start | Wk 12 | Wk 26 | Wk 52 | Deloads |
 |---|---|---:|---:|---:|---:|---:|

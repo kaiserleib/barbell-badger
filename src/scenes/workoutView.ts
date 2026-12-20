@@ -157,7 +157,8 @@ export function tappableIds(rects: readonly ListRect[], scroll: number, h: numbe
 
 function waveLabel(sets: readonly { reps: number; amrap?: boolean }[]): string {
   if (!sets.some((s) => s.amrap)) return 'DELOAD';
-  return sets.map((s) => `${s.reps}${s.amrap ? '+' : ''}`).join('/');
+  // Commas, as in a ramp's runs: the reps of each set, read left to right.
+  return sets.map((s) => `${s.reps}${s.amrap ? '+' : ''}`).join(', ');
 }
 
 /** Runs of equal reps: [[4, 5], [1, 3], [1, 8]]. */
@@ -172,7 +173,7 @@ function repRuns(sets: readonly { reps: number }[]): [number, number][] {
 }
 
 /**
- * "5×5", "3×5+", "3×8-12", "WEEK 3: 5/3/1+", "WEEK 4: DELOAD", "RAMP 5×5",
+ * "5×5", "3×5+", "3×8-12", "WEEK 3: 5, 3, 1+", "WEEK 4: DELOAD", "RAMP 5×5",
  * "RAMP 4×5, 1×3, 1×8", "5×10 AT 50%". `week` is 0-based (engine `waveWeek`).
  */
 export function schemeLine(s: Scheme, week = 0): string {

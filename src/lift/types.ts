@@ -11,7 +11,7 @@ export interface Lift {
   /** Upper case, at most 16 characters: it heads a workout row. */
   name: string;
   equipment: Equipment;
-  /** Lower-body lifts take the bigger increment in 5/3/1-style cycles. */
+  /** Lower-body lifts take the bigger increment in the 4-week wave's cycles. */
   lower?: boolean;
 }
 
@@ -28,11 +28,11 @@ export type Scheme =
   | { kind: 'straight'; sets: number; reps: number; amrap?: boolean }
   /** `sets` × `min`–`max` reps at the track's weight (3×8–12). */
   | { kind: 'range'; sets: number; min: number; max: number }
-  /** Sets at shares of the track's weight, the same every time (Madcow's ramps). */
+  /** Sets at shares of the track's weight, the same every time (Angry Bovine's ramps). */
   | { kind: 'ramp'; sets: PctSet[] }
-  /** One list of sets per week, picked by how many times the track has been run (5/3/1). */
+  /** One list of sets per week, picked by how many times the track has been run (the 4-week wave). */
   | { kind: 'wave'; weeks: PctSet[][] }
-  /** `sets` × `reps` at one share of the track's weight (5/3/1's 5×10 at 50%). */
+  /** `sets` × `reps` at one share of the track's weight (the 4-week wave's 5×10 at 50%). */
   | { kind: 'percent'; sets: number; reps: number; pct: number };
 
 export type Rule =

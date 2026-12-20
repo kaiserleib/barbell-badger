@@ -61,7 +61,7 @@ function run(
   return progress(slot, trackOf(p, slot), state, done, gear);
 }
 
-describe('5×5 A/B', () => {
+describe('5×5 Linear', () => {
   it('prescribes five sets of five at the working weight', () => {
     const sets = prescribe(slotOf(FIVE_BY_FIVE, 0, 0), newTrackState(135), LB);
     expect(sets).toHaveLength(5);
@@ -109,7 +109,7 @@ describe('5×5 A/B', () => {
   });
 });
 
-describe('Madcow 5×5', () => {
+describe('Angry Bovine', () => {
   it('ramps Monday in 12.5% steps to the top set', () => {
     const sets = prescribe(slotOf(MADCOW, 0, 0), newTrackState(200), LB);
     expect(sets.map((s) => s.weight)).toEqual([100, 125, 150, 175, 200]);
@@ -150,7 +150,7 @@ describe('Madcow 5×5', () => {
   });
 });
 
-describe('5/3/1', () => {
+describe('the 4-week wave', () => {
   const press = slotOf(FIVE_THREE_ONE, 0, 0);
 
   it('runs the four weeks off the training max', () => {

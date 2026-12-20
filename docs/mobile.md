@@ -122,13 +122,13 @@ Toolchain: Xcode 26.6 with iOS 26.5 simulators; JDK 21, AGP 8.13, SDK 36; Androi
 
 **Seen running in the iOS Simulator**
 - **Simulator build** (`xcodebuild … -sdk iphonesimulator`, Debug) installed and launched with `xcrun simctl` on the **iPhone 17 Pro Max** and **iPad Pro 13-inch (M5)** simulators. Both boot to home ("NO PROGRAM YET", PICK A PROGRAM). On the iPhone the canvas sits inside the safe areas, with the title clear of the Dynamic Island and the bottom row clear of the home indicator. On the iPad in portrait it is letterboxed with black bars at the sides and nothing cut off.
-- **A first run on the iPhone simulator.** `simctl` cannot tap, so the shell was pointed at the dev server for one run (`server.url` in a copy of the built app's `capacitor.config.json`) and a throwaway page sent taps as synthetic pointer events through the dev hooks: PICK A PROGRAM, 5×5 A/B, the squat's number, **225 typed on the number pad**, OK, START, START, two sets marked, back to home, SETTINGS (the panel with PRIVACY POLICY and RESET PROGRESS was on screen).
+- **A first run on the iPhone simulator.** `simctl` cannot tap, so the shell was pointed at the dev server for one run (`server.url` in a copy of the built app's `capacitor.config.json`) and a throwaway page sent taps as synthetic pointer events through the dev hooks: PICK A PROGRAM, 5×5 LINEAR (then named otherwise), the squat's number, **225 typed on the number pad**, OK, START, START, two sets marked, back to home, SETTINGS (the panel with PRIVACY POLICY and RESET PROGRESS was on screen).
 - **A save survives a relaunch, through Preferences.** The ordinary build, with the bundled files, was then installed over that one and launched: home showed WORKOUT A, "2/15 SETS", squat 5×5 225 LB and RESUME.
 
 **Seen running in the Android emulator** (the debug APK of the same sources, driven with `adb shell input tap`)
 - The APK that ran was built just before the window behind the camera cutout was changed from the theme colour to black (one colour resource); the bundle and APK were rebuilt after it and that rebuild was not run again.
 - **Launches in portrait** to home. The canvas is drawn at four device px a pixel with black bars at the sides (1080 is not a whole multiple of 240) and nothing is cut off.
-- **Pick a program and log a set.** PICK A PROGRAM listed all five programs; 5×5 A/B; on START WEIGHTS a tap on the squat's number opened the **number pad**, 1 3 5 OK set 135 LB; START; START on home; two squat circles tapped and saved as done.
+- **Pick a program and log a set.** PICK A PROGRAM listed all five programs; the first one (5×5 LINEAR, as it is now named); on START WEIGHTS a tap on the squat's number opened the **number pad**, 1 3 5 OK set 135 LB; START; START on home; two squat circles tapped and saved as done.
 - **Haptics go through the plugin.** logcat showed a `Haptics` `impact` call with `{"style":"LIGHT"}` for each tap (19 over the run), and `Preferences` `set` with the save after each change. Whether the emulator's "vibrator" would be felt is not something an emulator can show.
 - **Back button.** On the program list it went back to home. In the workout it went to home with the workout kept (RESUME, "2/15 SETS"). With Settings open it closed Settings. On home it put the app in the background (`App.minimizeApp`; the launcher came forward, the process stayed alive) and the app came back where it was. It never closed the app or lost a set.
 - **A save survives force-stop.** `am force-stop` mid-workout and a relaunch: home with RESUME, "2/15 SETS", squat 135 LB.
@@ -149,6 +149,13 @@ Toolchain: Xcode 26.6 with iOS 26.5 simulators; JDK 21, AGP 8.13, SDK 36; Androi
 - **No Android tablet**, real or emulated. The signed bundle has not been installed anywhere.
 - **Whether the iOS app process holds network sockets** was not measured (the Android measurement above is the only one).
 - The Device QA checklist below is otherwise unticked, and the performance table is empty.
+
+**After the program rename (2026-12-20, same day, still 1.0.0 build 1)**
+
+The built-in programs' display names changed to 5×5 LINEAR, ANGRY BOVINE, 4-WEEK WAVE and 4-WEEK WAVE + 5×10, and the wave scheme line now reads "WEEK 3: 5, 3, 1+". Ids and saves did not change. Everything above this note was seen under the earlier names.
+- **Rebuilt:** the signed release bundle (`jarsigner -verify`: "jar verified", the same upload certificate SHA-256), the debug APK and the unsigned iOS Release archive. The bundled script in each holds the new names and none of the old ones.
+- **Re-run:** `npm run build`, `test`, `lint` and `e2e`. The debug APK on the Android emulator: launch, PICK A PROGRAM, the five cards with the new names, none clipped, and the black window behind the cutout. The program cards, start weights, home and a week-3 wave workout were looked at in headless Chromium at 240 px wide. The store screenshots, feature graphic and Play icon were regenerated and came out byte-identical: none of them shows a program name.
+- **Not re-run:** the rest of the Android run above (logging, Back, force-stop, privacy link, haptics, network) and all of the iOS Simulator run. An old save opening under the new names is covered by a unit test (`src/meta/index.test.ts`), not by a device.
 
 ## Device QA checklist (needs real phones)
 Fill in per game. Mark what was checked on a real device, what only in an emulator, and what not at all.

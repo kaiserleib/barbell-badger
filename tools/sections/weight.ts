@@ -1,5 +1,5 @@
 // The weight overlay over a workout in progress, drawn by the real scene from crafted saves:
-// a straight 5×5 in pounds and in kilograms, a Madcow ramp, and a 5/3/1 training max. Each
+// a straight 5×5 in pounds and in kilograms, an Angry Bovine ramp, and a 4-week wave training max. Each
 // overlay reads the save when it opens, so the save is switched between them.
 import '../../src/art';
 import type { Scene } from '../../src/engine/scene';
@@ -42,7 +42,7 @@ registerGallerySection('Weight overlay', (root, g) => {
       },
     ],
     [
-      'Madcow heavy day, top set',
+      'Angry Bovine heavy day, top set',
       400,
       () => {
         onProgram('madcow', { squat: 225, bench: 185, row: 155 });
@@ -50,7 +50,7 @@ registerGallerySection('Weight overlay', (root, g) => {
       },
     ],
     [
-      '5/3/1 training max',
+      '4-Week Wave training max',
       400,
       () => {
         onProgram('531bbb', { ohp: 105 });

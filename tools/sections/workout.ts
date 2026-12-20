@@ -1,5 +1,5 @@
 // The workout screen, drawn by the real scene from crafted saves: the `lifting` save at the
-// shortest and tallest buffer, a Madcow medium day (weights under the circles) and a custom
+// shortest and tallest buffer, an Angry Bovine medium day (weights under the circles) and a custom
 // day of 8 lifts (the list scrolls). Display only: nothing here takes input.
 import '../../src/art';
 import { CanvasRenderer } from '../../src/gfx/canvasRenderer';
@@ -65,7 +65,7 @@ registerGallerySection('Workout', (root, g) => {
   const views: { name: string; save: SaveData; h: number }[] = [
     { name: 'lifting, h=400', save: debugSave('lifting', now), h: 400 },
     { name: 'lifting, h=520', save: debugSave('lifting', now), h: 520 },
-    { name: 'Madcow medium day', save: madcowMedium(now), h: 400 },
+    { name: 'Angry Bovine medium day', save: madcowMedium(now), h: 400 },
     { name: 'Custom, 8 lifts', save: customEight(now), h: 400 },
   ];
   const grid = el('div', { class: 'grid' });

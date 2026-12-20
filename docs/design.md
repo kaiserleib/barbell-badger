@@ -2,7 +2,7 @@
 
 Barbell Badger is a barbell workout log with a coach who keeps score, for phones first and developed in the browser. It opens on today's workout: each lift is a row of circles, one per set, and you tap a circle when you finish the set. It knows the program you run, works out every set's weight, and after each workout moves the weights on by that program's rules. Brick, a pixel-art badger in a red sweatband, lives on the home screen, counts the streak, is openly impressed when it keeps going, and gently mocks missed workouts. No account, no network: everything is kept on the phone.
 
-Inspirations: the StrongLifts 5×5 app's workout screen (a row of red circles per lift, tap to count reps, a rest timer underneath); Spotter School's Mirage (a mascot who talks in a typed bubble, lines that don't repeat); Book Smart Blackjack's menus and overlays (the same scaffold and UI kit).
+Inspirations: the workout screen common to 5×5 logging apps (a row of red circles per lift, tap to count reps, a rest timer underneath); Spotter School's Mirage (a mascot who talks in a typed bubble, lines that don't repeat); Book Smart Blackjack's menus and overlays (the same scaffold and UI kit).
 
 **Design pillars**
 1. **One thumb, one tap per set.** The only thing done mid-set is tapping a circle. Weights, plates and history are a tap away and never in the way.
@@ -42,7 +42,7 @@ Leaving mid-workout keeps it (`progress.workout`); home then offers RESUME and D
 | Term | Meaning |
 |---|---|
 | Program | `{ id, name, blurb, perWeek, tracks, days }`. Days rotate in order. |
-| Track | A lift's running state, shared by every slot that names it: `{ id, lift, inc (lb), basis, start (lb) }`. `basis` says what the stored weight means: `work` (the working weight), `top` (the week's top set, Madcow), `tm` (the training max, 5/3/1). |
+| Track | A lift's running state, shared by every slot that names it: `{ id, lift, inc (lb), basis, start (lb) }`. `basis` says what the stored weight means: `work` (the working weight), `top` (the week's top set, Angry Bovine), `tm` (the training max, the 4-week wave). |
 | TrackState | `{ weight, fails, count, short }`, kept per track in the save. |
 | Slot | `{ track, lift, scheme, rule }`: one lift on one day. |
 | Scheme | How the sets come from the track weight: `straight { sets, reps, amrap? }`, `range { sets, min, max }`, `ramp { sets: PctSet[] }`, `wave { weeks: PctSet[][] }`, `percent { sets, reps, pct }`. |
@@ -57,8 +57,8 @@ A set is **made** when `done >= reps` (for a range, `reps` is the bottom). A slo
 |---|---|
 | `linear` | Made: weight + inc, fails = 0. Not made: fails + 1; at `failLimit` (3) the weight drops by `deload` (10%), rounded, and fails = 0. |
 | `double` | Every set at the top of the range: weight + inc. Otherwise the weight stays and the user adds reps. |
-| `advance` | Madcow. Made: the next top set is the heavier of (the heaviest set done, rounded) and (top + inc). Not made: fails + 1; at 2, deload 10%. |
-| `cycle` | 5/3/1. `count` + 1 each time; an AMRAP set below its minimum sets `short`. When `count` reaches a multiple of the wave length (4): TM + inc, or TM − 10% if `short`; then `short` = false. The week is `count mod 4` per track, so a skipped day never knocks a lift off its wave. |
+| `advance` | ANGRY BOVINE. Made: the next top set is the heavier of (the heaviest set done, rounded) and (top + inc). Not made: fails + 1; at 2, deload 10%. |
+| `cycle` | 4-WEEK WAVE. `count` + 1 each time; an AMRAP set below its minimum sets `short`. When `count` reaches a multiple of the wave length (4): TM + inc, or TM − 10% if `short`; then `short` = false. The week is `count mod 4` per track, so a skipped day never knocks a lift off its wave. |
 | `none` | Nothing (light days, 5×10 at 50%). Reports no change. |
 
 Increments are stored in pounds; in kilograms the engine uses half (`incIn`). Weights round to `2 × smallest` (5 lb with 2.5 lb plates, 2.5 kg with 1.25 kg); a barbell never goes under the bar; ties round down.
@@ -67,10 +67,10 @@ Increments are stored in pounds; in kilograms the engine uses half (`incIn`). We
 
 | Id | Name | Per week | Days | Starts (lb) |
 |---|---|---|---|---|
-| `5x5` | 5×5 A/B | 3 | WORKOUT A: squat, bench, row 5×5. WORKOUT B: squat, OHP 5×5, deadlift 1×5. `linear`, inc 5 (deadlift 10). | squat 45, bench 45, row 65, OHP 45, deadlift 95 |
-| `madcow` | MADCOW 5×5 | 3 | HEAVY DAY: squat, bench, row ramp 50/62.5/75/87.5/100% ×5. LIGHT DAY: squat 50/62.5/75/75% ×5 (`none`); OHP and deadlift ramp 62.5–100% ×5 to their own tops. MEDIUM DAY: squat, bench, row 50–87.5% ×5, a triple at 102.5%, a back-off 8 at 75%. `advance`, inc 5. | tops: squat 135, bench 115, row 115, OHP 75, deadlift 185 |
-| `531` | 5/3/1 | 4 | PRESS / DEADLIFT / BENCH / SQUAT DAY, one main lift each on the wave 65/75/85% 5/5/5+, 70/80/90% 3/3/3+, 75/85/95% 5/3/1+, 40/50/60% ×5. `cycle`, inc 5 upper, 10 lower. | TMs: OHP 85, deadlift 225, bench 135, squat 185 |
-| `531bbb` | 5/3/1 + 5×10 | 4 | As 5/3/1, plus 5×10 of the same lift at 50% of the TM (`percent`, `none`). | as 5/3/1 |
+| `5x5` | 5×5 LINEAR | 3 | WORKOUT A: squat, bench, row 5×5. WORKOUT B: squat, OHP 5×5, deadlift 1×5. `linear`, inc 5 (deadlift 10). | squat 45, bench 45, row 65, OHP 45, deadlift 95 |
+| `madcow` | ANGRY BOVINE | 3 | HEAVY DAY: squat, bench, row ramp 50/62.5/75/87.5/100% ×5. LIGHT DAY: squat 50/62.5/75/75% ×5 (`none`); OHP and deadlift ramp 62.5–100% ×5 to their own tops. MEDIUM DAY: squat, bench, row 50–87.5% ×5, a triple at 102.5%, a back-off 8 at 75%. `advance`, inc 5. | tops: squat 135, bench 115, row 115, OHP 75, deadlift 185 |
+| `531` | 4-WEEK WAVE | 4 | PRESS / DEADLIFT / BENCH / SQUAT DAY, one main lift each on the wave 65/75/85% 5, 5, 5+, 70/80/90% 3, 3, 3+, 75/85/95% 5, 3, 1+, 40/50/60% ×5. `cycle`, inc 5 upper, 10 lower. | TMs: OHP 85, deadlift 225, bench 135, squat 185 |
+| `531bbb` | 4-WEEK WAVE + 5×10 | 4 | As the 4-week wave, plus 5×10 of the same lift at 50% of the TM (`percent`, `none`). | as 4-WEEK WAVE |
 | `custom` | CUSTOM | 1–6 (user) | The user's own (below). | barbell 45, dumbbell 20, machine and cable 50, bodyweight 0 |
 
 ### Custom routines *(built: `src/lift/custom.ts`)*
@@ -146,7 +146,7 @@ The buffer is 240 wide and 400–520 tall (`r.height`); every number below is bu
 - Header: the day's name; back arrow → `flow.home()` (the workout is kept). Elapsed time since `started` at the header's right, small font, dim.
 - The list scrolls between y 30 and the footer (height − 76). Each lift is a block:
   - Line 1 (12 px): the lift name (ITEM) on the left; on the right a weight button (item `w{i}`, 76×18): `weightWithUnit(heaviest set)` and "▶", opens `flow.weight({ lift: i })`.
-  - Line 2 (9 px): the scheme, small font, dim: "5×5", "3×8-12", "WEEK 3: 5/3/1+", "WEEK 4: DELOAD", "RAMP 5×5", "5×10 AT 50%". Neither font has "@", so a percent scheme reads "AT" (T02). A ramp whose reps differ lists runs of equal reps: Madcow's medium day reads "RAMP 4×5, 1×3, 1×8".
+  - Line 2 (9 px): the scheme, small font, dim: "5×5", "3×8-12", "WEEK 3: 5, 3, 1+", "WEEK 4: DELOAD", "RAMP 5×5", "5×10 AT 50%". Neither font has "@", so a percent scheme reads "AT" (T02). A ramp whose reps differ lists runs of equal reps: Angry Bovine's medium day reads "RAMP 4×5, 1×3, 1×8".
   - The circles, items `s{i}_{j}`: diameter `d = min(30, floor((224 − 4(n − 1)) / n))`, 4 px apart, from x 8. When the lift's sets differ in weight, each circle has its weight under it in the small font.
   - Block height: 21 + d + (weights shown ? 10 : 0) + 10.
 - Circle states (colors in the art direction): **empty**: a 2 px ring with the target dim inside ("5", "12", "5+"); **made**: filled red with the reps in white; **short**: filled dark red with the reps in pink; focused: a 1 px white ring outside.
@@ -190,7 +190,7 @@ Data: `Finished { entry, before, after, milestone, started }`.
 ### Program (`ProgramScene`, `StartWeightsScene`, T05)
 
 - `ProgramScene`: header "PROGRAM", back → home. A card per program in `BUILT_IN`, then CUSTOM: name (ITEM), blurb (two lines, dim), "{perWeek}× A WEEK" right-aligned, and "CURRENT" in gold on the current one. Cards 216×48, 6 px apart, from y 36, scrolling with `Scroller`. A built-in → `flow.startWeights({ program })`. CUSTOM → `flow.custom()`. Under the cards, when a program is current: CHANGE WEIGHTS (`weights`) → `flow.startWeights({ program: current })`.
-- `StartWeightsScene` (data `{ program }`): header "START WEIGHTS", back → `flow.programs()`. A two-line note under the header by basis: `work` "YOUR WORKING WEIGHT" / "FOR EACH LIFT."; `top` "YOUR HEAVIEST SET OF 5" / "FOR EACH LIFT."; `tm` "TRAINING MAX: ABOUT 90%" / "OF YOUR ONE-REP MAX.". One row per track, 26 px apart, scrolling: the lift name, then `−` (`m{k}`), the value, `+` (`p{k}`); the row itself (`r{k}`) is adjustable with left/right. Values start at the stored track states when this is the current program, otherwise the program's starts in the user's unit (`startStates(program, gear())`). A press steps 5 lb or 2.5 kg, never under 0 (or the bar for barbells). START: `chooseProgram(id, weights)`, then `flow.home()`. With a workout in progress it asks first: "SWITCH?" / "THE WORKOUT IN PROGRESS" / "IS DROPPED. HISTORY STAYS." / SWITCH / CANCEL. SAVE on the current program (T05) changes only the weights that changed (`setTrackWeight`): the day rotation, fail counts, the 5/3/1 week and the workout in progress stay, that workout's sets on a changed track are prescribed again with their marks kept, and it never asks SWITCH?.
+- `StartWeightsScene` (data `{ program }`): header "START WEIGHTS", back → `flow.programs()`. A two-line note under the header by basis: `work` "YOUR WORKING WEIGHT" / "FOR EACH LIFT."; `top` "YOUR HEAVIEST SET OF 5" / "FOR EACH LIFT."; `tm` "TRAINING MAX: ABOUT 90%" / "OF YOUR ONE-REP MAX.". One row per track, 26 px apart, scrolling: the lift name, then `−` (`m{k}`), the value, `+` (`p{k}`); the row itself (`r{k}`) is adjustable with left/right. Values start at the stored track states when this is the current program, otherwise the program's starts in the user's unit (`startStates(program, gear())`). A press steps 5 lb or 2.5 kg, never under 0 (or the bar for barbells). START: `chooseProgram(id, weights)`, then `flow.home()`. With a workout in progress it asks first: "SWITCH?" / "THE WORKOUT IN PROGRESS" / "IS DROPPED. HISTORY STAYS." / SWITCH / CANCEL. SAVE on the current program (T05) changes only the weights that changed (`setTrackWeight`): the day rotation, fail counts, the 4-week wave week and the workout in progress stay, that workout's sets on a changed track are prescribed again with their marks kept, and it never asks SWITCH?.
 
 ### Custom editor (`CustomScene`, `LiftPickerOverlay`, `SlotOverlay`; written before the ticket process, reviewed in T09)
 
@@ -255,8 +255,8 @@ The lifter bots (T08) run each built-in program for 52 weeks and record what the
 
 - A lifter who makes every rep on 5×5 adds 5 lb to the squat every workout: 45 + 5 × (squat sessions − 1).
 - A lifter whose true 5-rep max grows 0.5% a week stalls, deloads 10% after 3 misses, and stays within 15% of that true max all year.
-- On 5/3/1 the squat TM rises 10 lb per 4-week cycle for a lifter who always beats the AMRAP minimum: 13 cycles, +130 lb a year.
-- On Madcow a lifter who makes everything raises every top set every week by at least the increment.
+- On the 4-week wave the squat TM rises 10 lb per 4-week cycle for a lifter who always beats the AMRAP minimum: 13 cycles, +130 lb a year.
+- On Angry Bovine a lifter who makes everything raises every top set every week by at least the increment.
 - A lifter who skips one week in four has the streak reset at every skip and never deloads for it.
 
 ## Out of scope for the first release

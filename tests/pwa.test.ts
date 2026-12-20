@@ -5,6 +5,7 @@ import { inflateSync } from 'node:zlib';
 import { describe, expect, it } from 'vitest';
 import type { Rollup } from 'vite';
 import { SWEATBAND } from '../src/art/brick.sprites';
+import { BUILT_IN } from '../src/lift/programs';
 import { ICON_BG, renderIcon, renderScene } from '../tools/pwa/icons';
 import { entryFiles, STATIC_PRECACHE, WEB_ICONS } from '../tools/pwa/plugin';
 import { encodePng, pngSize } from '../tools/pwa/png';
@@ -432,6 +433,12 @@ describe('store listing', () => {
   it('keywords are comma separated with no spaces', () => {
     const kw = sections.find(([, title]) => title?.startsWith('Keywords'))?.[3]?.trim() ?? '';
     expect(kw).toMatch(/^[^\s,]+(,[^\s,]+)+$/);
+  });
+
+  it('uses no third-party program names, in the listing or on the program cards', () => {
+    const banned = /madcow|5\/3\/1|531|stronglifts|wendler/i;
+    expect(md).not.toMatch(banned);
+    for (const p of BUILT_IN) expect(`${p.name} ${p.blurb}`, p.id).not.toMatch(banned);
   });
 
   it('names the app as game.config.json does', () => {

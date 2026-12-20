@@ -68,6 +68,24 @@ describe('save API', () => {
     expect(seen).toEqual([1]);
   });
 
+  it('a save made before the programs were renamed still opens its program', () => {
+    // The ids are the save keys; only the display names changed.
+    const names: Record<string, string> = {
+      '5x5': '5×5 LINEAR',
+      madcow: 'ANGRY BOVINE',
+      '531': '4-WEEK WAVE',
+      '531bbb': '4-WEEK WAVE + 5×10',
+    };
+    for (const [id, name] of Object.entries(names)) {
+      const old = createDefaultSave();
+      old.progress.program = id;
+      useMemorySave(JSON.parse(JSON.stringify(old)) as typeof old);
+      expect(currentProgram()?.id).toBe(id);
+      expect(currentProgram()?.name).toBe(name);
+      expect(openWorkout(0)?.program).toBe(id);
+    }
+  });
+
   it('resetSave wipes progress and settings', async () => {
     chooseProgram('madcow', {});
     updateSettings({ sfxVolume: 0 });

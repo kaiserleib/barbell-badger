@@ -85,7 +85,7 @@ describe('set weights', () => {
     expect(setWeights(slotOf(FIVE_BY_FIVE, 0, 0), newTrackState(135), 185, LB)).toEqual([185]);
   });
 
-  it("a Madcow ramp's distinct weights come from the edited top set", () => {
+  it("an Angry Bovine ramp's distinct weights come from the edited top set", () => {
     const slot = slotOf(MADCOW, 0, 0);
     const ws = setWeights(slot, newTrackState(135), 185, LB);
     expect(ws).toEqual([90, 115, 140, 160, 185]);
@@ -99,7 +99,7 @@ describe('set weights', () => {
     expect(Math.max(...medium)).toBe(205);
   });
 
-  it("5/3/1 follows the track's week", () => {
+  it("the 4-week wave follows the track's week", () => {
     const slot = slotOf(FIVE_THREE_ONE, 0, 0);
     expect(setWeights(slot, newTrackState(200), 200, LB)).toEqual([130, 150, 170]);
     expect(setWeights(slot, { ...newTrackState(200), count: 1 }, 200, LB)).toEqual([140, 160, 180]);
